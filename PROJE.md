@@ -234,7 +234,8 @@ npm run build        # yayın için derle
 - [x] Tasarım, günlük plan, ders akışı, yarım kalan dersi devam ettirme
 - [x] Alıştırmalar (11 tür), haftalık ve genel denemeler, FSRS, otomatik kayıt
 - [x] İstatistik, dinleme modu, konuşma (kaydet & karşılaştır), sözlük, ezber notu
-- [ ] GitHub Pages yayını + telefonlara kurulum
+- [x] GitHub Pages yayını: https://mehmetcetin20-dot.github.io/hollandaca/
+- [ ] Telefonlara kurulum (Ana Ekrana Ekle)
 - [ ] Telefonda gerçek test (özellikle iPhone'da mikrofon ve ses)
 
 ### GitHub Pages'e ilk yayın (bir kez yapılır)
