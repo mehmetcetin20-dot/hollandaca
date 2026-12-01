@@ -1,0 +1,143 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/fraunces/soft.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+
+  /* Delft mavisi */
+  --color-delft-50: #eef3ff;
+  --color-delft-100: #dce6ff;
+  --color-delft-200: #b9cdfe;
+  --color-delft-300: #8eaefc;
+  --color-delft-400: #5f86f7;
+  --color-delft-500: #3b63ec;
+  --color-delft-600: #2a4bd1;
+  --color-delft-700: #233ca8;
+  --color-delft-800: #1f3384;
+  --color-delft-900: #1d2d68;
+  --color-delft-950: #141c40;
+
+  --color-cream: #eef5f1;
+  --color-night: #0a0d18;
+  --color-night-2: #121829;
+  --color-night-3: #1b2338;
+
+  --animate-pop: pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+  --animate-shake: shake 0.4s ease-in-out;
+  --animate-rise: rise 0.35s ease-out both;
+  --animate-fade: fade 0.25s ease-out both;
+  --animate-float: float 5s ease-in-out infinite;
+  --animate-spin-slow: spin 16s linear infinite;
+
+  @keyframes pop {
+    0% { transform: scale(0.92); opacity: 0.4; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+  @keyframes rise {
+    0% { transform: translateY(12px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes fade {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-cream text-slate-900 antialiased dark:bg-night dark:text-slate-100;
+    font-feature-settings: 'cv11', 'ss01';
+    overscroll-behavior-y: none;
+  }
+  /* Gece: koyu lacivert, üstte mavi, altta nane temasına uyan hafif turkuaz ışık */
+  .dark body {
+    background-image:
+      radial-gradient(120% 55% at 100% -10%, rgb(59 99 236 / 0.22), transparent 60%),
+      radial-gradient(100% 50% at 0% 110%, rgb(20 184 166 / 0.10), transparent 60%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  input, textarea {
+    font-size: 16px; /* iOS yakınlaştırmasını engeller */
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 100;
+  letter-spacing: -0.02em;
+}
+@utility pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0.75rem);
+}
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+@utility card {
+  @apply rounded-[26px] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06),0_12px_32px_-16px_rgba(29,45,104,0.25)] ring-1 ring-slate-900/[0.08] dark:bg-night-2 dark:ring-white/[0.07] dark:shadow-[0_12px_32px_-16px_rgba(0,0,0,0.6)];
+}
+@utility tap {
+  @apply transition active:scale-[0.97];
+}
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* Delft çini deseni (koyu zemin üstüne beyaz çizgi) */
+@utility tiles {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M32 14c5 7 5 12 0 18-5-6-5-11 0-18zM32 50c-5-7-5-12 0-18 5 6 5 11 0 18zM14 32c7-5 12-5 18 0-6 5-11 5-18 0zM50 32c-7 5-12 5-18 0 6-5 11-5 18 0z'/%3E%3Ccircle cx='32' cy='32' r='2.4'/%3E%3Cpath d='M0 8a8 8 0 0 0 8-8M56 0a8 8 0 0 0 8 8M64 56a8 8 0 0 0-8 8M8 64a8 8 0 0 0-8-8'/%3E%3Cpath d='M0 32h4M60 32h4M32 0v4M32 60v4' /%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 64px;
+}
+/* Açık zemin üstüne mavi çizgi */
+@utility tiles-delft {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%232a4bd1' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M32 14c5 7 5 12 0 18-5-6-5-11 0-18zM32 50c-5-7-5-12 0-18 5 6 5 11 0 18zM14 32c7-5 12-5 18 0-6 5-11 5-18 0zM50 32c-7 5-12 5-18 0 6-5 11-5 18 0z'/%3E%3Ccircle cx='32' cy='32' r='2.4'/%3E%3Cpath d='M0 8a8 8 0 0 0 8-8M56 0a8 8 0 0 0 8 8M64 56a8 8 0 0 0-8 8M8 64a8 8 0 0 0-8-8'/%3E%3Cpath d='M0 32h4M60 32h4M32 0v4M32 60v4' /%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 64px;
+}
+
+/* Mavi "kahraman" yüzey: degrade + çini + ışık */
+@utility hero {
+  @apply relative isolate overflow-hidden text-white;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(95 134 247 / 0.55), transparent 55%),
+    linear-gradient(150deg, #2a4bd1 0%, #1f3384 55%, #141c40 100%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.15) inset, 0 22px 44px -22px rgb(29 45 104 / 0.75);
+  .dark & {
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgb(95 134 247 / 0.45), transparent 55%),
+      linear-gradient(150deg, #2a4bd1 0%, #1f3384 50%, #141c40 100%);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.10) inset, 0 22px 44px -22px rgb(0 0 0 / 0.8);
+  }
+}
+
+/* Karanlıkta ikincil gri yazılar biraz daha açık: okunurluk */
+.dark .text-slate-500 {
+  color: var(--color-slate-400);
+}
