@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Emoji } from '../components/Emoji'
 import { ChevronLeft, ChevronRight, Search, Star, X } from 'lucide-react'
 import { catInfo, sentences, words, withArt, type Item, type Pos, type Sentence, type SentenceCat, type Word } from '../data'
 import { AudioButton, PageHeader, cx } from '../components/ui'
@@ -97,12 +98,12 @@ export default function Dictionary() {
 
       <div ref={stickyRef} className="sticky top-0 z-10 -mx-5 mt-3 bg-cream/90 px-5 pb-3 pt-2 backdrop-blur-xl dark:bg-night/90" style={{ paddingTop: 'max(env(safe-area-inset-top), 0.5rem)' }}>
         <div className="relative">
-          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-delft-500" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={tab === 'sentences' ? 'Cümle ara (Hollandaca ya da Türkçe)…' : 'Kelime ara (Hollandaca ya da Türkçe)…'}
-            className="h-12 w-full rounded-2xl bg-white pl-11 pr-11 shadow-[0_8px_24px_-16px_rgba(29,45,104,0.4)] outline-none ring-1 ring-slate-900/[0.07] focus:ring-2 focus:ring-delft-500 dark:bg-night-2 dark:ring-white/10"
+            placeholder={tab === 'sentences' ? 'Ara: goedemorgen, günaydın…' : 'Ara: koffie, kahve…'}
+            className="h-14 w-full rounded-[20px] bg-white pl-12 pr-11 text-[16px] shadow-[0_14px_30px_-18px_rgba(33,76,169,0.55)] outline-none ring-1 ring-delft-900/[0.06] placeholder:text-slate-400 focus:ring-2 focus:ring-delft-500 dark:bg-night-2 dark:ring-white/10"
           />
           {q && (
             <button aria-label="Aramayı temizle" onClick={() => setQ('')} className="tap absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-slate-400 hover:bg-slate-900/5">
@@ -147,22 +148,22 @@ export default function Dictionary() {
       {/* ---------------- KELİMELER ---------------- */}
       {tab === 'words' && (
         <>
-          <div className="scrollbar-none -mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
+          {/* Tek satır filtre: kelime türü | öğrenme durumu */}
+          <div className="scrollbar-none -mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1">
             {posGroups.map(([g, l]) => (
               <Chip key={g} active={pos === g} onClick={() => setPos(g)}>
-                {l} <span className={cx('ml-1 text-[12px]', pos === g ? 'text-white/75' : 'text-slate-400')}>{posCount(g)}</span>
+                {l}{g !== 'all' && <span className={cx('ml-1 text-[12px]', pos === g ? 'text-white/75' : 'text-slate-400')}>{posCount(g)}</span>}
+              </Chip>
+            ))}
+            <span className="mx-1 h-6 w-px shrink-0 bg-slate-900/10 dark:bg-white/15" />
+            {([['new', 'Yeni', 'bg-slate-300 dark:bg-white/30'], ['learning', 'Öğreniliyor', 'bg-amber-400'], ['solid', 'Sağlam', 'bg-emerald-500']] as const).map(([k, l, dot]) => (
+              <Chip key={k} active={status === k} onClick={() => setStatus(status === k ? 'all' : k)}>
+                <span className={cx('mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-[1px]', dot, status === k && 'ring-2 ring-white/80')} />
+                {l}
               </Chip>
             ))}
           </div>
-          <div className="mt-2 grid grid-cols-4 gap-1 rounded-xl bg-slate-900/[0.05] p-1 dark:bg-white/5">
-            {([['all', 'Tümü', ''], ['new', 'Yeni', 'bg-slate-300 dark:bg-white/25'], ['learning', 'Öğreniliyor', 'bg-amber-400'], ['solid', 'Sağlam', 'bg-emerald-500']] as const).map(([k, l, dot]) => (
-              <button key={k} onClick={() => setStatus(k)} className={cx('tap flex items-center justify-center gap-1 rounded-lg py-1.5 text-[12px] font-bold', status === k ? 'bg-white text-slate-900 shadow-sm dark:bg-night-3 dark:text-white' : 'text-slate-500')}>
-                {dot && <span className={cx('h-2 w-2 shrink-0 rounded-full', dot)} />}
-                {l}
-              </button>
-            ))}
-          </div>
-          <p className="mt-3 px-1 text-[13px] font-semibold text-slate-500">{wordSections.total} kelime gösteriliyor</p>
+          <p className="mt-3 px-1 text-[13px] font-semibold text-slate-500">{wordSections.total} kelime{status !== 'all' || pos !== 'all' ? ' · filtreli' : ''}</p>
 
           {wordSections.total === 0 && <Empty text="Bu filtrelerle kelime bulunamadı." />}
 
@@ -188,7 +189,7 @@ export default function Dictionary() {
             const learned = all.filter((x) => cards[x.id]).length
             return (
               <button key={c} onClick={() => setCat(c)} className="tap card flex flex-col items-start p-4 text-left">
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-delft-50 to-delft-100 text-[26px] ring-1 ring-delft-200/60 dark:from-white/10 dark:to-white/5 dark:ring-white/10">{catInfo[c].emoji}</span>
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-delft-50 to-delft-100 text-[26px] ring-1 ring-delft-200/60 dark:from-white/10 dark:to-white/5 dark:ring-white/10"><Emoji e={catInfo[c].emoji} /></span>
                 <p className="mt-3 text-[15px] font-bold leading-snug">{catInfo[c].label}</p>
                 <p className="mt-0.5 text-[13px] text-slate-500">{learned} / {all.length} öğrenildi</p>
                 <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-900/[0.07] dark:bg-white/10">
@@ -206,7 +207,7 @@ export default function Dictionary() {
             <ChevronLeft size={18} /> Tüm konular
           </button>
           <div className="mt-2 flex items-center gap-3 px-1">
-            <span className="text-[30px]">{catInfo[cat].emoji}</span>
+            <span className="text-[30px]"><Emoji e={catInfo[cat].emoji} /></span>
             <div>
               <h2 className="font-display text-[26px] font-semibold leading-tight">{catInfo[cat].label}</h2>
               <p className="text-[13px] text-slate-500">{sentList.length} cümle</p>
@@ -227,7 +228,7 @@ export default function Dictionary() {
             if (!list.length) return null
             return (
               <section key={c} className="mt-5">
-                <p className="mb-2 px-1 text-[13px] font-bold uppercase tracking-[0.12em] text-slate-500">{catInfo[c].emoji} {catInfo[c].label}</p>
+                <p className="mb-2 px-1 text-[13px] font-bold uppercase tracking-[0.12em] text-slate-500"><Emoji e={catInfo[c].emoji} /> {catInfo[c].label}</p>
                 <div className="card divide-y divide-slate-900/5 overflow-hidden dark:divide-white/5">
                   {list.map((x) => <Row key={x.id} it={x} c={cards[x.id]} fav={!!favs[x.id]} />)}
                 </div>
@@ -256,8 +257,8 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
     <button
       onClick={onClick}
       className={cx(
-        'tap shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-bold',
-        active ? 'bg-gradient-to-b from-delft-500 to-delft-700 text-white shadow-[0_6px_14px_-6px_rgba(42,75,209,0.8)]' : 'bg-white text-slate-600 ring-1 ring-slate-900/[0.07] dark:bg-night-2 dark:text-slate-300 dark:ring-white/10',
+        'tap shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-bold',
+        active ? 'bg-gradient-to-b from-[#2b59c3] to-delft-800 text-white shadow-[0_8px_16px_-8px_rgba(28,61,136,0.9)]' : 'bg-white text-slate-600 shadow-[0_6px_14px_-10px_rgba(33,76,169,0.4)] ring-1 ring-delft-900/[0.06] dark:bg-night-2 dark:text-slate-300 dark:ring-white/10',
       )}
     >
       {children}
@@ -268,19 +269,26 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 function Row({ it, c, fav }: { it: Word | Sentence; c: CardState | undefined; fav: boolean }) {
   const st = statusOf(c)
   return (
-    <div role="button" tabIndex={0} onClick={() => navigate({ name: 'item', id: it.id })} className="flex cursor-pointer items-center gap-3 px-4 py-3 active:bg-slate-900/5 dark:active:bg-white/5">
+    <div role="button" tabIndex={0} onClick={() => navigate({ name: 'item', id: it.id })} className="flex cursor-pointer items-center gap-3 px-4 py-3.5 active:bg-slate-900/5 dark:active:bg-white/5">
       {it.kind === 'word' && (
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-delft-50 text-xl dark:bg-white/5">{it.emoji}</span>
+        <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-delft-50 text-[22px] dark:bg-white/5">
+          <Emoji e={it.emoji} />
+          {st !== 'new' && (
+            <span
+              className={cx('absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-white dark:ring-night-2', st === 'solid' ? 'bg-emerald-500' : 'bg-amber-400')}
+              title={st === 'solid' ? 'Sağlam' : 'Öğreniliyor'}
+            />
+          )}
+        </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className={cx('font-semibold', it.kind === 'word' ? 'truncate' : 'text-[16px] leading-snug')}>{it.kind === 'word' ? withArt(it) : it.nl}</p>
-        <p className={cx('text-[14px] text-slate-500 dark:text-slate-400', it.kind === 'word' ? 'truncate' : 'mt-0.5 leading-snug')}>{it.tr}</p>
+        <p className={cx(it.kind === 'word' ? 'font-display truncate text-[19px] font-semibold leading-tight' : 'text-[16px] font-semibold leading-snug')}>{it.kind === 'word' ? withArt(it) : it.nl}</p>
+        <p className={cx('text-[14px] text-slate-500 dark:text-slate-400', it.kind === 'word' ? 'mt-0.5 truncate' : 'mt-0.5 leading-snug')}>{it.tr}</p>
       </div>
-      {fav && <Star size={15} className="shrink-0 fill-amber-400 text-amber-400" />}
-      <span
-        className={cx('h-2.5 w-2.5 shrink-0 rounded-full', st === 'new' ? 'bg-slate-200 dark:bg-white/15' : st === 'solid' ? 'bg-emerald-500' : 'bg-amber-400')}
-        title={st === 'new' ? 'Yeni' : st === 'solid' ? 'Sağlam' : 'Öğreniliyor'}
-      />
+      {fav && <Star size={16} className="shrink-0 fill-amber-400 text-amber-400" />}
+      {it.kind === 'sentence' && st !== 'new' && (
+        <span className={cx('h-2.5 w-2.5 shrink-0 rounded-full', st === 'solid' ? 'bg-emerald-500' : 'bg-amber-400')} title={st === 'solid' ? 'Sağlam' : 'Öğreniliyor'} />
+      )}
       <AudioButton text={it.nl} opts={{ kind: it.kind }} size="sm" />
       {it.kind === 'word' && <ChevronRight size={16} className="-ml-1 shrink-0 text-slate-300 dark:text-slate-600" />}
     </div>

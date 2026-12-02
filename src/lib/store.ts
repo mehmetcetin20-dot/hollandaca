@@ -23,6 +23,8 @@ export interface Settings {
   dailyGoal: number // XP
   onboarded: boolean
   autoplay: boolean
+  /** Profil resmi: '' = baş harf, 'avatar:a01' = çizim avatar (public/avatars), 'data:image/jpeg…' = kendi fotoğrafı (küçültülmüş, sadece bu telefonda) */
+  avatar: string
 }
 
 export interface DayActivity {
@@ -69,6 +71,7 @@ const defaults = (): AppState => ({
     dailyGoal: 60,
     onboarded: false,
     autoplay: true,
+    avatar: '',
   },
   cards: {},
   dayScores: {},

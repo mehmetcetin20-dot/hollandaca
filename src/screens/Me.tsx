@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
-import { BookOpen, Download, Flame, MessageCircle, Moon, ShieldCheck, Smartphone, Sparkles, Sun, Target, Trash2, Upload } from 'lucide-react'
+import { BookOpen, Camera, Download, Flame, MessageCircle, Moon, ShieldCheck, Smartphone, Sparkles, Sun, Target, Trash2, Upload } from 'lucide-react'
 import { sentences, words } from '../data'
-import { Button, IconBadge, Section, Sheet, Windmill, cx, type Tone } from '../components/ui'
+import { Button, IconBadge, Progress, Section, Sheet, cx, type Tone } from '../components/ui'
+import { WeekStrip } from '../components/Week'
+import { Avatar, AvatarPicker } from '../components/Avatar'
 import { play } from '../lib/audio'
 import { PACES, totalDays } from '../lib/plan'
 import { isMastered } from '../lib/srs'
@@ -23,6 +25,7 @@ export default function Me() {
   const [msg, setMsg] = useState<string | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
   const [install, setInstall] = useState(false)
+  const [picker, setPicker] = useState(false)
 
   // Son 35 gün ısı haritası
   const days = Array.from({ length: 35 }, (_, i) => {
@@ -36,38 +39,50 @@ export default function Me() {
 
   return (
     <div className="animate-fade">
-      <section className="hero rounded-[30px] p-5">
-        <div className="tiles absolute inset-0 -z-10 opacity-[0.08]" />
-        <Windmill className="absolute -bottom-4 -right-2 -z-10 h-36 w-auto text-white/[0.12]" />
-        <div className="flex items-center gap-4">
-          <span className="font-display grid h-16 w-16 shrink-0 place-items-center rounded-[22px] bg-white text-[30px] font-semibold text-delft-700 shadow-lg">
-            {(st.name || 'N').charAt(0).toLocaleUpperCase('tr')}
-          </span>
-          <div className="min-w-0">
-            <h1 className="font-display truncate text-[30px] font-semibold leading-tight">{st.name || 'Profilim'}</h1>
-            <p className="text-[14px] text-white/75">Günde {st.pace} kelime · {totalDays(st.pace)} günlük plan</p>
-          </div>
+      {/* Profil: üstte Amsterdam fotoğrafı, ortada baş harf */}
+      <section className="card relative overflow-hidden">
+        <div className="relative h-36">
+          <img src={`${import.meta.env.BASE_URL}img/hero-welcome.webp`} alt="Amsterdam'da kanal evleri" className="h-full w-full object-cover object-[50%_40%]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-delft-950/10 via-transparent to-white/30 dark:to-night-2/40" />
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-2.5">
-          <div className="flex items-center gap-3 rounded-2xl bg-white/12 p-3 ring-1 ring-white/15">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500"><Flame size={20} fill="currentColor" /></span>
-            <div><p className="text-[22px] font-bold leading-none">{streak}</p><p className="mt-1 text-[12px] text-white/75">gün seri</p></div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl bg-white/12 p-3 ring-1 ring-white/15">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-yellow-300 to-amber-500 text-amber-950"><Sparkles size={20} /></span>
-            <div><p className="text-[22px] font-bold leading-none">{s.xp}</p><p className="mt-1 text-[12px] text-white/75">toplam XP</p></div>
+        <div className="relative -mt-12 flex flex-col items-center px-5 pb-5 text-center">
+          <button onClick={() => setPicker(true)} aria-label="Profil resmini değiştir" className="tap relative rounded-full">
+            <Avatar size={96} ring={5} />
+            <span className="absolute -bottom-0.5 -right-0.5 grid h-9 w-9 place-items-center rounded-full bg-gradient-to-b from-[#2b59c3] to-delft-800 text-white shadow-md ring-[3px] ring-white dark:ring-night-2">
+              <Camera size={17} />
+            </span>
+          </button>
+          <h1 className="font-display mt-3 truncate text-[28px] font-semibold leading-tight">{st.name || 'Profilim'}</h1>
+          <p className="text-[14px] text-slate-500 dark:text-slate-400">Günde {st.pace} kelime · {totalDays(st.pace)} günlük plan</p>
+          <div className="mt-4 w-full rounded-2xl bg-delft-50 p-4 text-left ring-1 ring-delft-100 dark:bg-white/5 dark:ring-white/10">
+            <div className="flex items-baseline justify-between">
+              <p className="font-bold">Seviye: A1</p>
+              <p className="text-[14px] font-semibold text-delft-700 dark:text-delft-200">%{Math.round(((learnedW + learnedS) / (words.length + sentences.length)) * 100)}</p>
+            </div>
+            <Progress value={(learnedW + learnedS) / (words.length + sentences.length)} className="mt-2.5 h-2.5" />
+            <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">{learnedW + learnedS} / {words.length + sentences.length} öğe görüldü</p>
           </div>
         </div>
       </section>
 
+      <AvatarPicker open={picker} onClose={() => setPicker(false)} />
+
       <div className="mt-4 grid grid-cols-2 gap-3">
+        <Big icon={<Flame size={18} />} tone="amber" value={streak} label="gün seri" />
+        <Big icon={<Sparkles size={18} />} tone="violet" value={s.xp} label="toplam XP" />
         <Big icon={<BookOpen size={18} />} tone="delft" value={`${learnedW}/${words.length}`} label="kelime" />
-        <Big icon={<MessageCircle size={18} />} tone="violet" value={`${learnedS}/${sentences.length}`} label="cümle" />
+        <Big icon={<MessageCircle size={18} />} tone="rose" value={`${learnedS}/${sentences.length}`} label="cümle" />
         <Big icon={<ShieldCheck size={18} />} tone="emerald" value={mastered} label="sağlam öğe (21+ gün)" />
         <Big icon={<Target size={18} />} tone="sky" value={`%${acc}`} label={`doğruluk · ${minutes} dk`} />
       </div>
 
-      <Section title="Son 5 hafta">
+      <Section title="Bu hafta" sub="Çalıştığın günler işaretli.">
+        <div className="card p-4">
+          <WeekStrip activity={s.activity} />
+        </div>
+      </Section>
+
+      <Section title="Son 5 hafta" sub="Koyu kare, o gün daha çok XP demek.">
         <div className="card p-4">
           <div className="grid grid-cols-7 gap-1.5">
             {['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'].map((d) => <span key={d} className="text-center text-[11px] text-slate-400">{d}</span>)}
@@ -180,8 +195,8 @@ export function InstallGuide() {
 function Big({ value, label, icon, tone }: { value: React.ReactNode; label: string; icon: React.ReactNode; tone: Tone }) {
   return (
     <div className="card p-4">
-      <IconBadge tone={tone} className="h-9 w-9 rounded-xl">{icon}</IconBadge>
-      <p className="mt-3 text-2xl font-bold leading-none">{value}</p>
+      <IconBadge tone={tone} className="h-10 w-10 rounded-xl">{icon}</IconBadge>
+      <p className="mt-3 text-[26px] font-bold leading-none">{value}</p>
       <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{label}</p>
     </div>
   )

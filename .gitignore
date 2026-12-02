@@ -6,3 +6,4 @@ dev-dist
 scripts/__pycache__
 .claude/
 *.tsbuildinfo
+.fluent-cache/

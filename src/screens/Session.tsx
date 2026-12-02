@@ -2,7 +2,7 @@
 // Her cevap anında kaydedilir; uygulama kapanırsa oturum kaldığı yerden devam eder.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
-import { Check, Flame, Sparkles, Trophy, X } from 'lucide-react'
+import { ArrowRight, Check, Flame, Sparkles, Trophy, X } from 'lucide-react'
 import { getItem, withArt, type Item } from '../data'
 import { minimalPairs } from '../data/lessons'
 import {
@@ -210,12 +210,17 @@ export default function Session({ route }: { route: Extract<Route, { name: 'sess
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
       <header className="pt-safe sticky top-0 z-20 bg-cream/90 px-4 pb-3 backdrop-blur-xl dark:bg-night/90">
-        <div className="flex items-center gap-3 pt-1">
-          <button aria-label="Kapat" onClick={() => setConfirmQuit(true)} className="tap grid h-10 w-10 place-items-center rounded-full text-slate-500 hover:bg-slate-900/5">
-            <X size={24} />
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <button aria-label="Kapat" onClick={() => setConfirmQuit(true)} className="tap grid h-11 w-11 place-items-center rounded-full bg-white text-slate-700 shadow-[0_8px_20px_-12px_rgba(33,76,169,0.55)] ring-1 ring-delft-900/[0.05] dark:bg-night-2 dark:text-slate-200 dark:ring-white/10">
+            <X size={22} strokeWidth={2.4} />
           </button>
-          <Progress value={progress} className="flex-1" />
-          <span className="flex items-center gap-1 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 px-2.5 py-1 text-[14px] font-bold text-amber-950 shadow-[0_4px_10px_-4px_rgba(217,119,6,0.7)]"><Sparkles size={15} />{run.xp}</span>
+          <span className="flex items-center gap-1.5 rounded-full bg-white py-2 pl-3 pr-3.5 text-[15px] font-bold text-slate-700 shadow-[0_8px_20px_-12px_rgba(33,76,169,0.55)] ring-1 ring-delft-900/[0.05] dark:bg-night-2 dark:text-slate-100 dark:ring-white/10">
+            <Sparkles size={16} className="text-amber-500" /> {run.xp} XP
+          </span>
+        </div>
+        <div className="mt-3 flex items-center gap-3">
+          <Progress value={progress} className="h-2.5 flex-1" />
+          <span className="text-[14px] font-bold tabular-nums text-slate-700 dark:text-slate-200">{Math.min(run.idx + 1, total)} / {total}</span>
         </div>
       </header>
 
@@ -270,11 +275,11 @@ function Feedback({ ex, answer, onNext }: { ex: Ex; answer: Answer; onNext: () =
     sub = item.tr
   }
   return (
-    <div className={cx('animate-rise pb-safe fixed inset-x-0 bottom-0 z-30 rounded-t-[28px] shadow-[0_-12px_32px_-16px_rgba(15,23,42,0.35)] ring-1', ok ? 'bg-emerald-50 ring-emerald-200 dark:bg-[#0d2a20] dark:ring-emerald-400/20' : 'bg-rose-50 ring-rose-200 dark:bg-[#2c1018] dark:ring-rose-400/20')}>
-      <div className="mx-auto max-w-xl px-5 pb-3 pt-5">
-        <div className="flex items-start gap-3">
-          <div className={cx('animate-pop grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]', ok ? 'bg-gradient-to-br from-emerald-400 to-emerald-600' : 'bg-gradient-to-br from-rose-400 to-rose-600')}>
-            {ok ? <Check size={24} strokeWidth={3} /> : <X size={24} strokeWidth={3} />}
+    <div className="animate-rise pb-safe fixed inset-x-0 bottom-0 z-30 rounded-t-[30px] bg-white/95 shadow-[0_-16px_40px_-18px_rgba(33,76,169,0.45)] ring-1 ring-delft-900/[0.05] backdrop-blur-xl dark:bg-night-2/95 dark:ring-white/10">
+      <div className="mx-auto max-w-xl px-5 pb-3 pt-4">
+        <div className={cx('flex items-start gap-3.5 rounded-[22px] p-4 ring-1', ok ? 'bg-emerald-50 ring-emerald-100 dark:bg-emerald-500/10 dark:ring-emerald-400/20' : 'bg-rose-50 ring-rose-100 dark:bg-rose-500/10 dark:ring-rose-400/20')}>
+          <div className={cx('animate-pop grid h-12 w-12 shrink-0 place-items-center rounded-full text-white shadow-[0_8px_16px_-8px_rgba(15,23,42,0.5)]', ok ? 'bg-gradient-to-b from-emerald-500 to-emerald-600' : 'bg-gradient-to-b from-rose-500 to-rose-600')}>
+            {ok ? <Check size={26} strokeWidth={3} /> : <X size={26} strokeWidth={3} />}
           </div>
           <div className="min-w-0 flex-1">
             <p className={cx('font-display text-[24px] font-semibold leading-tight', ok ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200')}>
@@ -290,8 +295,8 @@ function Feedback({ ex, answer, onNext }: { ex: Ex; answer: Answer; onNext: () =
             {!ok && item?.kind === 'word' && ex.type === 'dehet' && <p className="mt-1 text-[14px] text-rose-800/80 dark:text-rose-200/70">İpucu: "{withArt(item)}" diye birlikte ezberle.</p>}
           </div>
         </div>
-        <button ref={ref} onClick={onNext} className={cx('mt-4 h-14 w-full rounded-2xl text-[17px] font-bold text-white transition-all duration-100 active:translate-y-[3px]', ok ? 'bg-gradient-to-b from-emerald-500 to-emerald-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_4px_0_#047857] active:shadow-[0_1px_0_#047857]' : 'bg-gradient-to-b from-rose-500 to-rose-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_4px_0_#be123c] active:shadow-[0_1px_0_#be123c]')}>
-          Devam
+        <button ref={ref} onClick={onNext} className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-[20px] bg-gradient-to-b from-delft-600 to-delft-700 text-[17px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_12px_26px_-12px_rgba(33,76,169,0.9)] transition-all duration-100 active:scale-[0.98] dark:from-delft-500 dark:to-delft-600">
+          Devam <ArrowRight size={19} strokeWidth={2.5} />
         </button>
       </div>
     </div>
@@ -312,8 +317,12 @@ function Result({ run, onRestart }: { run: Run; onRestart: () => void }) {
       run.mode === 'exam' ? (passed ? 'Denemeyi geçtin!' : 'Deneme bitti') :
         run.mode === 'pairs' ? 'Kulağın gelişiyor!' : 'Tekrar tamamlandı!'
   return (
-    <div className="pt-safe mx-auto flex min-h-dvh max-w-xl flex-col px-5 pb-8">
-      <div className="animate-rise mt-10 flex flex-col items-center text-center">
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-5 pb-8">
+      {/* Üstte değirmen fotoğrafı, zemine karışarak */}
+      <div className="pointer-events-none relative -mx-5 h-60" aria-hidden="true" style={{ maskImage: 'linear-gradient(to bottom, #000 45%, transparent 100%)', WebkitMaskImage: 'linear-gradient(to bottom, #000 45%, transparent 100%)' }}>
+        <img src={`${import.meta.env.BASE_URL}img/hero-home.webp`} alt="" className="h-full w-full object-cover object-[center_35%]" />
+      </div>
+      <div className="animate-rise relative -mt-32 flex flex-col items-center text-center">
         <div className="relative">
           <div className={cx('absolute inset-0 -z-10 scale-125 rounded-full blur-2xl', passed ? 'bg-emerald-400/30' : 'bg-amber-400/30')} />
           <div className="rounded-full bg-white p-3 shadow-[0_18px_40px_-18px_rgba(29,45,104,0.5)] ring-1 ring-slate-900/[0.06] dark:bg-night-2 dark:ring-white/10">
@@ -337,10 +346,7 @@ function Result({ run, onRestart }: { run: Run; onRestart: () => void }) {
       </div>
       {wrong.length > 0 && (
         <div className="mt-8">
-          <h2 className="mb-3 flex items-center gap-2 px-1 text-[13px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
-            <span className="h-3.5 w-1 rounded-full bg-gradient-to-b from-rose-400 to-rose-600" />
-            Tekrar edilecekler
-          </h2>
+          <h2 className="mb-3 px-1 text-[19px] font-bold">Tekrar edilecekler</h2>
           <div className="card divide-y divide-slate-900/5 dark:divide-white/5">
             {wrong.map((it) => (
               <div key={it.id} className="flex items-center gap-3 p-3.5">
@@ -355,7 +361,7 @@ function Result({ run, onRestart }: { run: Run; onRestart: () => void }) {
         </div>
       )}
       <div className="mt-auto grid gap-2.5 pt-8">
-        <Button onClick={() => goTab('home')}>Devam</Button>
+        <Button onClick={() => goTab('home')}>Devam <ArrowRight size={19} strokeWidth={2.5} /></Button>
         {(run.mode === 'day' || run.mode === 'pairs') && (
           <Button variant="secondary" onClick={onRestart}>{run.mode === 'day' ? 'Günü tekrar çöz' : 'Bir tur daha'}</Button>
         )}

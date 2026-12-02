@@ -1,7 +1,9 @@
 import { useMemo } from 'react'
-import { ArrowRight, Check, Ear, Flame, Headphones, Mic, PlayCircle, Quote, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react'
+import { Emoji } from '../components/Emoji'
+import { Avatar } from '../components/Avatar'
+import { ArrowRight, CalendarDays, ChartNoAxesColumn, Ear, Flame, Headphones, Mic, Play, PlayCircle, Quote, RotateCcw, Sparkles, TriangleAlert, Check } from 'lucide-react'
 import { sentences, words } from '../data'
-import { AudioButton, ColorTile, IconBadge, Progress, Ring, Windmill, cx } from '../components/ui'
+import { AudioButton, IconBadge, Progress, Ring, cx } from '../components/ui'
 import { currentDay, dayPlan, dayStatus, totalDays, weeklyTests } from '../lib/plan'
 import { navigate } from '../lib/router'
 import { difficultIds, dueIds } from '../lib/srs'
@@ -9,10 +11,21 @@ import { computeStreak, todayKey, useStore } from '../lib/store'
 
 function greeting() {
   const h = new Date().getHours()
-  if (h < 6) return { nl: 'Goedenacht', tr: 'İyi geceler' }
-  if (h < 12) return { nl: 'Goedemorgen', tr: 'Günaydın' }
-  if (h < 18) return { nl: 'Goedemiddag', tr: 'İyi günler' }
-  return { nl: 'Goedenavond', tr: 'İyi akşamlar' }
+  if (h < 6) return 'Goedenacht'
+  if (h < 12) return 'Goedemorgen'
+  if (h < 18) return 'Goedemiddag'
+  return 'Goedenavond'
+}
+
+const img = (name: string) => `${import.meta.env.BASE_URL}img/${name}`
+/** Fotoğrafın üstü ve altı zemine yumuşakça karışsın */
+const fadeY = {
+  maskImage: 'linear-gradient(to bottom, transparent 0%, #000 16%, #000 70%, transparent 100%)',
+  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 16%, #000 70%, transparent 100%)',
+}
+const fadeUp = {
+  maskImage: 'linear-gradient(to top, #000 35%, transparent 100%)',
+  WebkitMaskImage: 'linear-gradient(to top, #000 35%, transparent 100%)',
 }
 
 export default function Home() {
@@ -27,39 +40,102 @@ export default function Home() {
   const { streak, doneToday } = computeStreak(s.activity)
   const todayXp = s.activity[todayKey()]?.xp ?? 0
   const goal = s.settings.dailyGoal
-  const g = greeting()
+  const name = s.settings.name
   const learnedW = words.filter((w) => s.cards[w.id]).length
   const learnedS = sentences.filter((x) => s.cards[x.id]).length
   const journey = (learnedW + learnedS) / (words.length + sentences.length)
   const pendingTest = weeklyTests(pace).find((t) => day > t.to && !(s.testScores[t.key] >= 80))
   const allDone = st.status === 'done' && day === T
+  const fresh = day === 1 && st.status === 'new' && learnedW === 0
   // Günün cümlesi: tarihe göre sabit
   const dayIdx = Math.floor(Date.now() / 86400000)
   const phrase = sentences[dayIdx % sentences.length]
   const startDay = () => navigate({ name: 'session', mode: 'day', day })
 
+  const title = allDone
+    ? 'Tüm günler bitti! 🏆'
+    : st.status === 'done'
+      ? 'Bugün tamam, harika!'
+      : fresh
+        ? 'Hollandaca yolculuğuna başla!'
+        : 'Hollandaca öğrenmeye devam et!'
+  const sub = allDone
+    ? 'Artık tekrarlar ve denemelerle pekiştir.'
+    : st.status === 'done'
+      ? 'Küçük adımlar, büyük değişimler.'
+      : <>Gün {day} / {T}<br />{plan.words.length} kelime · {plan.sentences.length} cümle</>
+  const cta = st.status === 'done' ? 'Tekrar çöz' : 'Bugünün dersi'
+  const goalPct = Math.min(100, Math.round((todayXp / goal) * 100))
+
   return (
     <div className="animate-fade">
-      <header className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-[15px] font-medium text-slate-500 dark:text-slate-400">{g.tr}{s.settings.name ? `, ${s.settings.name}` : ''} 👋</p>
-          <h1 className="font-display mt-0.5 text-[36px] font-semibold leading-tight">{g.nl}!</h1>
+      {/* Menünün arkasında laleler (dekor) */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 -z-10 mx-auto h-36 max-w-xl overflow-hidden opacity-90 dark:opacity-40" style={fadeUp} aria-hidden="true">
+        <img src={img('tulips.webp')} alt="" className="h-full w-full object-cover object-top" />
+      </div>
+
+      {/* Selamlama */}
+      <header className="relative z-10 flex items-center gap-3">
+        <button onClick={() => navigate({ name: 'tabs', tab: 'me' })} aria-label="Profil" className="tap rounded-full">
+          <Avatar size={48} />
+        </button>
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="text-[15px] text-slate-600 dark:text-slate-400">{greeting()},</p>
+          <p className="truncate text-[19px] font-bold">{name || 'hoş geldin'} <Emoji e="👋" /></p>
         </div>
-        <div
+        <span
           className={cx(
-            'mt-1 flex items-center gap-1.5 rounded-full py-1.5 pl-2.5 pr-3.5 text-[16px] font-bold',
-            doneToday
-              ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-[0_8px_18px_-8px_rgba(234,88,12,0.8)]'
-              : 'bg-white text-slate-500 ring-1 ring-slate-900/[0.06] dark:bg-night-2 dark:ring-white/10',
+            'flex items-center gap-1.5 rounded-full py-2 pl-3 pr-3.5 text-[15px] font-bold shadow-[0_8px_20px_-12px_rgba(33,76,169,0.5)] ring-1',
+            doneToday ? 'bg-white text-orange-600 ring-orange-200 dark:bg-night-2 dark:ring-orange-400/30' : 'bg-white text-slate-500 ring-delft-900/[0.06] dark:bg-night-2 dark:ring-white/10',
           )}
           title="Gün serisi"
         >
-          <Flame size={18} fill={doneToday ? 'currentColor' : 'none'} /> {streak}
-        </div>
+          <Flame size={18} className="text-orange-500" fill={doneToday ? 'currentColor' : 'none'} /> {streak} gün
+        </span>
       </header>
 
+      {/* Kenardan kenara fotoğraflı karşılama */}
+      <section className="relative -mx-5 -mt-3 h-[392px]">
+        <div className="absolute inset-0" style={fadeY}>
+          <img src={img('hero-home.webp')} alt="Lale tarlası ve yel değirmeni" className="h-full w-full object-cover object-[center_30%]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#f8faff] via-[#f8faff]/55 to-transparent to-75% dark:from-night dark:via-night/70" />
+        </div>
+        <div className="relative px-6 pt-16">
+          <h1 className="font-display max-w-[9.5ch] text-[34px] font-semibold leading-[1.06] text-delft-900 dark:text-white">{title}</h1>
+          <p className="mt-3 max-w-[19ch] text-[15px] font-medium leading-snug text-slate-700 dark:text-slate-200">{sub}</p>
+          {!allDone && (
+            <button
+              onClick={startDay}
+              className="tap mt-6 inline-flex h-[52px] items-center gap-2.5 rounded-full bg-gradient-to-b from-[#2b59c3] to-delft-800 pl-5 pr-6 text-[16px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_14px_28px_-12px_rgba(28,61,136,0.95)]"
+            >
+              <Play size={17} fill="currentColor" /> {cta}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Günlük hedef: fotoğrafın altına biner */}
+      <section className="card relative z-10 -mt-20 flex items-center gap-4 p-5">
+        <Ring value={todayXp / goal} size={78} stroke={7} color="stroke-delft-700 dark:stroke-delft-300" track="stroke-delft-100 dark:stroke-white/10">
+          <span className="text-[18px] font-bold text-delft-900 dark:text-white">%{goalPct}</span>
+        </Ring>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[17px] font-bold">Günlük hedef</p>
+            <button onClick={() => navigate({ name: 'tabs', tab: 'plan' })} aria-label="Plan" className="tap -mr-1 -mt-1 grid h-9 w-9 place-items-center rounded-full text-delft-600 dark:text-delft-300">
+              <CalendarDays size={22} />
+            </button>
+          </div>
+          <p className="-mt-1 text-[16px] font-semibold text-slate-700 dark:text-slate-200">
+            {Math.min(todayXp, goal)} / {goal} <span className="font-medium text-slate-500 dark:text-slate-400">XP</span>
+            {todayXp >= goal && <span className="ml-1">🎉</span>}
+          </p>
+          <Progress value={todayXp / goal} className="mt-2.5 h-2" />
+        </div>
+      </section>
+
       {s.session && (
-        <button onClick={() => navigate({ name: 'session', mode: 'resume' })} className="tap card mt-5 flex w-full items-center gap-4 p-4 text-left ring-2 ring-amber-400/70">
+        <button onClick={() => navigate({ name: 'session', mode: 'resume' })} className="tap card mt-3 flex w-full items-center gap-4 p-4 text-left ring-2 ring-amber-400/70">
           <IconBadge tone="amber"><PlayCircle size={24} /></IconBadge>
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold">Yarım kalan: {s.session.title}</p>
@@ -69,60 +145,20 @@ export default function Home() {
         </button>
       )}
 
-      {/* Bugünün dersi */}
-      <section className="hero mt-5 rounded-[30px] p-5">
-        <div className="tiles absolute inset-0 -z-10 opacity-[0.09] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" />
-        <Windmill className="absolute -bottom-3 right-2 -z-10 h-40 w-auto text-white/[0.13]" />
-
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[12px] font-bold uppercase tracking-wider ring-1 ring-white/20">
-              {st.status === 'done' ? <Check size={13} strokeWidth={3} /> : <Sparkles size={13} />}
-              Gün {day} / {T}
-            </span>
-            <h2 className="font-display mt-3 text-[28px] font-semibold leading-tight">
-              {allDone ? 'Tüm günler bitti! 🏆' : st.status === 'done' ? 'Bugün tamam!' : 'Bugünün dersi'}
-            </h2>
-            <p className="mt-1 text-[14px] text-white/75">
-              {allDone
-                ? 'Artık tekrarlar ve denemelerle pekiştir.'
-                : `${plan.words.length} kelime · ${plan.sentences.length} cümle${plan.lesson ? ` · ${plan.lesson.title}` : ''}`}
-            </p>
-          </div>
-          <Ring value={todayXp / goal} size={68} stroke={6} color="stroke-amber-300" track="stroke-white/20">
-            <div className="text-center leading-none">
-              <div className="text-[17px] font-bold">{Math.min(todayXp, goal)}</div>
-              <div className="mt-0.5 text-[10px] font-semibold text-white/70">/ {goal} XP</div>
-            </div>
-          </Ring>
-        </div>
-
-        {!allDone && (
-          <div className="mt-4 flex gap-2">
-            {plan.words.slice(0, 5).map((w) => (
-              <span key={w.id} className="grid h-11 w-11 place-items-center rounded-2xl bg-white/12 text-[22px] ring-1 ring-white/15 backdrop-blur-sm" title={w.nl}>
-                {w.emoji}
-              </span>
-            ))}
-            {plan.words.length > 5 && (
-              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/8 text-[13px] font-bold text-white/80 ring-1 ring-white/10">+{plan.words.length - 5}</span>
-            )}
-          </div>
-        )}
-
-        {!allDone && (
-          <button
-            onClick={startDay}
-            className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white text-[17px] font-bold text-delft-700 shadow-[0_4px_0_rgba(15,23,42,0.25)] transition-all duration-100 active:translate-y-[3px] active:shadow-[0_1px_0_rgba(15,23,42,0.25)]"
-          >
-            {st.status === 'done' ? 'Tekrar çöz' : st.status === 'started' ? 'Devam et' : 'Derse başla'}
-            <ArrowRight size={20} strokeWidth={2.5} />
-          </button>
-        )}
-        <p className="mt-3 text-center text-[13px] text-white/70">
-          {todayXp >= goal ? 'Günlük hedef tamam! 🎉' : 'Kısa ama her gün: en etkili yöntem'}
+      {/* Seviye */}
+      <div className="mt-6 flex items-center justify-between px-1">
+        <p className="text-[18px] font-bold">Seviye: A1</p>
+        <button onClick={() => navigate({ name: 'tabs', tab: 'me' })} className="tap flex items-center gap-1 text-[14px] font-semibold text-delft-600 dark:text-delft-300">
+          İlerlemem <ArrowRight size={15} strokeWidth={2.5} />
+        </button>
+      </div>
+      <div className="mt-2.5 flex items-center gap-3 rounded-2xl bg-delft-50 px-4 py-3.5 ring-1 ring-delft-100 dark:bg-white/5 dark:ring-white/10">
+        <ChartNoAxesColumn size={20} strokeWidth={2.6} className="shrink-0 text-delft-600 dark:text-delft-300" />
+        <p className="min-w-0 flex-1 text-[15px] font-medium text-slate-700 dark:text-slate-200">
+          {learnedW} / {words.length} kelime · {learnedS} / {sentences.length} cümle
         </p>
-      </section>
+        <span className="text-[15px] font-bold text-delft-700 dark:text-delft-200">%{Math.round(journey * 100)}</span>
+      </div>
 
       {/* Sıradaki adımlar */}
       <div className="mt-4 grid gap-3">
@@ -146,36 +182,16 @@ export default function Home() {
         )}
       </div>
 
-      {/* İlerleme */}
-      <section className="card mt-4 p-5">
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">A1 yolculuğun</p>
-            <p className="font-display mt-1 text-[34px] font-semibold leading-none text-delft-700 dark:text-delft-300">%{Math.round(journey * 100)}</p>
-          </div>
-          <div className="flex gap-4 text-right text-[13px] text-slate-500 dark:text-slate-400">
-            <div><b className="block text-[18px] text-slate-900 dark:text-white">{learnedW}</b>/ {words.length} kelime</div>
-            <div><b className="block text-[18px] text-slate-900 dark:text-white">{learnedS}</b>/ {sentences.length} cümle</div>
-          </div>
-        </div>
-        <Progress value={journey} className="mt-4" />
-      </section>
-
-      {/* Hızlı pratik */}
-      <h2 className="mb-3 mt-8 flex items-center gap-2 px-1 text-[13px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
-        <span className="h-3.5 w-1 rounded-full bg-gradient-to-b from-delft-400 to-delft-600" />
-        Hızlı pratik
-      </h2>
-      <div className="grid grid-cols-2 gap-3">
-        <ColorTile tone="violet" icon={<Headphones size={22} />} title="Dinleme modu" sub="Ekrana bakmadan" onClick={() => navigate({ name: 'listen' })} />
-        <ColorTile tone="sky" icon={<Ear size={22} />} title="Ses ayırt et" sub="huis / hoes" onClick={() => navigate({ name: 'session', mode: 'pairs' })} />
-        <ColorTile tone="emerald" icon={<Mic size={22} />} title="Konuşma" sub="Kaydet & karşılaştır" onClick={() => navigate({ name: 'speak' })} />
-        <ColorTile tone="rose" icon={<TriangleAlert size={22} />} title="Zor kelimeler" sub={hard ? `${hard} kelime` : 'Henüz yok'} onClick={() => navigate({ name: 'session', mode: 'difficult' })} />
+      {/* Hızlı pratik: dört küçük kare */}
+      <div className="mt-4 grid grid-cols-4 gap-2.5">
+        <QuickTile icon={<Headphones size={26} />} color="text-violet-600 dark:text-violet-300" label="Dinleme" onClick={() => navigate({ name: 'listen' })} />
+        <QuickTile icon={<Ear size={26} />} color="text-sky-600 dark:text-sky-300" label="Ses ayırt et" onClick={() => navigate({ name: 'session', mode: 'pairs' })} />
+        <QuickTile icon={<Mic size={26} />} color="text-emerald-600 dark:text-emerald-300" label="Konuşma" onClick={() => navigate({ name: 'speak' })} />
+        <QuickTile icon={<TriangleAlert size={26} />} color="text-rose-500 dark:text-rose-300" label={hard ? `Zor (${hard})` : 'Zor kelimeler'} onClick={() => navigate({ name: 'session', mode: 'difficult' })} />
       </div>
 
       {/* Günün kalıbı */}
-      <section className="card relative mt-8 overflow-hidden p-5">
-        <div className="tiles-delft pointer-events-none absolute inset-y-0 right-0 w-40 opacity-[0.08] [mask-image:linear-gradient(to_left,black,transparent)] dark:opacity-[0.12]" />
+      <section className="card relative mt-4 overflow-hidden p-5">
         <p className="flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-[0.12em] text-delft-600 dark:text-delft-300">
           <Quote size={14} fill="currentColor" /> Günün kalıbı
         </p>
@@ -188,6 +204,15 @@ export default function Home() {
         </div>
       </section>
     </div>
+  )
+}
+
+function QuickTile({ icon, color, label, onClick }: { icon: React.ReactNode; color: string; label: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="tap card flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-[22px] px-1 py-3 text-center">
+      <span className={color}>{icon}</span>
+      <span className="text-[12.5px] font-semibold leading-tight text-slate-700 dark:text-slate-200">{label}</span>
+    </button>
   )
 }
 

@@ -207,7 +207,21 @@ Kaynaklar: [RUG Dutch Survival Kit](https://www.rug.nl/language-centre/develop-y
 1. Kod **GitHub**'a yüklenir.
 2. **GitHub Actions** her güncellemede uygulamayı otomatik derleyip **GitHub Pages**'te yayınlar (ücretsiz). Adres: `https://<kullanıcı-adı>.github.io/hollandaca/`
 3. Telefonlarda bu adres Safari (iPhone) ya da Chrome (Android) ile açılır → **Paylaş → Ana Ekrana Ekle**.
-4. **Güncelleme:** kodda değişiklik yapıp GitHub'a gönderilince 1–2 dakikada yayına çıkar. Uygulama bir sonraki açılışta yeni sürümü fark eder ve **"Yeni sürüm hazır — Güncelle"** düğmesini gösterir. Tek dokunuşla güncellenir. **İlerleme silinmez.**
+4. **Güncelleme:** kodda değişiklik yapıp GitHub'a gönderilince 1–2 dakikada yayına çıkar. Uygulama açılışta ve uygulamaya her dönüşte yeni sürümü kontrol eder; varsa ekranın ortasında **"Yeni sürüm hazır"** penceresi çıkar. "Daha sonra" denirse her açılışta tekrar gösterilir; ders ortasında çıkmaz. Tek dokunuşla güncellenir. **İlerleme silinmez.**
+5. **Yenilikler listesi:** pencerede görünen maddeler `public/changelog.json` dosyasından okunur. Her yayından önce bu dosya güncellenir.
+
+### Tasarım ve görseller
+- Renkler: kırık beyazdan buz mavisine geçen zemin (`#FBFCFF` → `#E9F0FC`), butonlar lacivert `#2B59C3` → `#1C3D88` (hap şeklinde), vurgu `#3977F5`, yazılar lacivert `#14264B`. Başlıklar Fraunces (serif), metinler Inter.
+- Düzen: ana sayfada fotoğraf kenardan kenara uzanır ve zemine karışır, "Günlük hedef" kartı fotoğrafın altına biner; kelime kartında üstte iç boşluklu görsel alanı vardır.
+- Plan ve Ben ekranlarında "Bu hafta" şeridi: pazartesiden pazara çalışılan günler tikli (haftalık hedef 5 gün). Ben ekranında üstte Amsterdam fotoğrafı ve ona binen baş harf.
+- **3D emojiler:** kelime, konu ve ders emojileri [Microsoft Fluent Emoji 3D](https://github.com/microsoft/fluentui-emoji) (MIT lisansı) ile gösterilir; böylece iPhone ve Android'de aynı görünür. Dosyalar `public/emoji/<kod>.webp` (160 px, ortalama 4 KB, toplam ~1,4 MB), mevcut liste `src/data/emoji3d.json`. Sette olmayanlar (bayraklar, bazı aile emojileri) telefonun kendi emojisiyle görünür. Yeni kelime eklenince `python -I -X utf8 scripts/fluent_emoji.py` tekrar çalıştırılır; sadece eksik emojileri indirir (eşleştirme Fluent deposundaki `metadata.json` dosyalarının `unicode` alanına göre, önbellek `.fluent-cache/`).
+- **Profil resmi:** profil ekranında yuvarlak resme dokununca seçilir: kendi fotoğrafı (ortadan kare kırpılıp 256 px JPEG'e küçültülür, ~5–20 KB, sadece telefonda saklanır, yedek dosyasına dahil) ya da 16 çizim avatar (8 kadın, 8 erkek; `public/avatars/a01–a16.svg`, toplam ~230 KB). Avatarlar [Notionists](https://www.dicebear.com/styles/notionists/) stili (Zoish, CC0 — serbest kullanım), DiceBear ile üretildi. Seçilmezse adın baş harfi görünür.
+- Hollanda havası her sayfaya büyük fotoğraf koyarak değil, birkaç doğru noktada (ana sayfa, karşılama, profil, ipucu kartı) verilir.
+- Atmosfer fotoğrafları (`public/img/`), [Unsplash Lisansı](https://unsplash.com/license) ile ücretsiz:
+  - `hero-home.webp` ve `tulips.webp`: lale tarlası ve yel değirmeni (aynı fotoğraftan iki kırpım), [Lara Vincere](https://unsplash.com/photos/a-field-of-flowers-with-a-windmill-in-the-background-8ErlULU0igM)
+  - `hero-welcome.webp`: Amsterdam kanal evleri, [Tobias Kordt](https://unsplash.com/photos/white-and-brown-concrete-building-beside-body-of-water-under-blue-sky-during-daytime-2GaBftOdewQ)
+  - `canal.webp` (dinleme modu): ağaçlı kanal, [Adrien Olichon](https://unsplash.com/photos/boats-on-canal-in-amsterdam-QRtym77B6xk)
+  - `cafe.webp` (konuşma modu, sesi dene): kafe terası, [Phillip Flores](https://unsplash.com/photos/outdoor-cafe-table-with-coffee-and-chairs-v2bG2TG6EL0)
 
 ### iPhone için notlar
 - Uygulama mutlaka **Safari'den "Ana Ekrana Ekle"** ile kurulmalı. Böylece kayıtlar kalıcı olur ve tam ekran açılır.

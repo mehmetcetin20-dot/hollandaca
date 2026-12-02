@@ -19,8 +19,8 @@ export default defineConfig({
         short_name: 'Nederlands',
         description: 'Sıfırdan A2: en çok kullanılan 500 kelime ve 100 cümle',
         lang: 'tr',
-        theme_color: '#eef5f1',
-        background_color: '#eef5f1',
+        theme_color: '#f8faff',
+        background_color: '#f8faff',
         display: 'standalone',
         orientation: 'portrait',
         start_url: base,
@@ -32,7 +32,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         navigateFallback: `${base}index.html`,
         runtimeCaching: [
           {

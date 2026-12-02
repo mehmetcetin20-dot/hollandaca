@@ -8,20 +8,28 @@
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
 
-  /* Delft mavisi */
-  --color-delft-50: #eef3ff;
-  --color-delft-100: #dce6ff;
-  --color-delft-200: #b9cdfe;
-  --color-delft-300: #8eaefc;
-  --color-delft-400: #5f86f7;
-  --color-delft-500: #3b63ec;
-  --color-delft-600: #2a4bd1;
-  --color-delft-700: #233ca8;
-  --color-delft-800: #1f3384;
-  --color-delft-900: #1d2d68;
-  --color-delft-950: #141c40;
+  /* Delft mavisi (2026-12 tasarımı: #3977F5 parlak, #214CA9 koyu, #14264B lacivert) */
+  --color-delft-50: #eef4ff;
+  --color-delft-100: #dde8ff;
+  --color-delft-200: #bfd3fe;
+  --color-delft-300: #93b5fb;
+  --color-delft-400: #6596f8;
+  --color-delft-500: #3977f5;
+  --color-delft-600: #2c5fd8;
+  --color-delft-700: #214ca9;
+  --color-delft-800: #1c3d88;
+  --color-delft-900: #14264b;
+  --color-delft-950: #0d1a36;
 
-  --color-cream: #eef5f1;
+  /* Yazılar: siyah yerine lacivert tonlu gri */
+  --color-slate-500: #66718d;
+  --color-slate-600: #4b5878;
+  --color-slate-700: #364668;
+  --color-slate-800: #24365c;
+  --color-slate-900: #14264b;
+
+  /* Açık zemin: kırık beyazdan buz mavisine geçen yumuşak ton */
+  --color-cream: #f5f8fe;
   --color-night: #0a0d18;
   --color-night-2: #121829;
   --color-night-3: #1b2338;
@@ -65,7 +73,11 @@
     @apply bg-cream text-slate-900 antialiased dark:bg-night dark:text-slate-100;
     font-feature-settings: 'cv11', 'ss01';
     overscroll-behavior-y: none;
+    background-image: linear-gradient(180deg, #fbfcff 0%, #f3f6fd 38%, #e9f0fc 100%);
+    background-attachment: fixed;
   }
+  /* Profil resminin çevresindeki halka zemin rengiyle aynı olsun */
+  .dark { --avatar-ring: #121829; }
   /* Gece: koyu lacivert, üstte mavi, altta nane temasına uyan hafif turkuaz ışık */
   .dark body {
     background-image:
@@ -101,7 +113,7 @@
   padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
 }
 @utility card {
-  @apply rounded-[26px] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06),0_12px_32px_-16px_rgba(29,45,104,0.25)] ring-1 ring-slate-900/[0.08] dark:bg-night-2 dark:ring-white/[0.07] dark:shadow-[0_12px_32px_-16px_rgba(0,0,0,0.6)];
+  @apply rounded-[26px] bg-white shadow-[0_1px_2px_rgba(20,38,75,0.04),0_14px_34px_-18px_rgba(33,76,169,0.28)] ring-1 ring-delft-900/[0.05] dark:bg-night-2 dark:ring-white/[0.07] dark:shadow-[0_12px_32px_-16px_rgba(0,0,0,0.6)];
 }
 @utility tap {
   @apply transition active:scale-[0.97];
@@ -126,13 +138,13 @@
 @utility hero {
   @apply relative isolate overflow-hidden text-white;
   background:
-    radial-gradient(120% 90% at 100% 0%, rgb(95 134 247 / 0.55), transparent 55%),
-    linear-gradient(150deg, #2a4bd1 0%, #1f3384 55%, #141c40 100%);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.15) inset, 0 22px 44px -22px rgb(29 45 104 / 0.75);
+    radial-gradient(120% 90% at 100% 0%, rgb(101 150 248 / 0.55), transparent 55%),
+    linear-gradient(150deg, #3977f5 0%, #214ca9 55%, #14264b 100%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.15) inset, 0 22px 44px -22px rgb(33 76 169 / 0.75);
   .dark & {
     background:
-      radial-gradient(120% 90% at 100% 0%, rgb(95 134 247 / 0.45), transparent 55%),
-      linear-gradient(150deg, #2a4bd1 0%, #1f3384 50%, #141c40 100%);
+      radial-gradient(120% 90% at 100% 0%, rgb(101 150 248 / 0.45), transparent 55%),
+      linear-gradient(150deg, #2c5fd8 0%, #214ca9 50%, #14264b 100%);
     box-shadow: 0 0 0 1px rgb(255 255 255 / 0.10) inset, 0 22px 44px -22px rgb(0 0 0 / 0.8);
   }
 }

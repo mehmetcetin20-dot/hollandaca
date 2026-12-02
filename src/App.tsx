@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { BookOpen, CalendarDays, Dumbbell, Home as HomeIcon, User } from 'lucide-react'
-import { useRegisterSW } from 'virtual:pwa-register/react'
 import { cx } from './components/ui'
+import UpdatePrompt from './components/UpdatePrompt'
 import { navigate, useRoute, type Tab } from './lib/router'
 import { useStore } from './lib/store'
 import Dictionary from './screens/Dictionary'
@@ -24,30 +24,13 @@ function useTheme() {
       document.querySelector('meta[name="theme-color"]:not([media])')?.remove()
       const m = document.createElement('meta')
       m.name = 'theme-color'
-      m.content = dark ? '#0a0d18' : '#eef5f1'
+      m.content = dark ? '#0a0d18' : '#f8faff'
       document.head.appendChild(m)
     }
     apply()
     mq.addEventListener('change', apply)
     return () => mq.removeEventListener('change', apply)
   }, [theme])
-}
-
-function UpdateToast() {
-  const { needRefresh: [needRefresh, setNeedRefresh], updateServiceWorker } = useRegisterSW({
-    onRegisteredSW(_url, reg) {
-      // Uygulama açıkken saatte bir yeni sürüm kontrolü
-      if (reg) setInterval(() => reg.update(), 60 * 60 * 1000)
-    },
-  })
-  if (!needRefresh) return null
-  return (
-    <div className="animate-rise fixed inset-x-3 top-3 z-[60] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-slate-900 p-3 pl-4 text-white shadow-2xl dark:bg-white dark:text-slate-900" style={{ top: 'max(env(safe-area-inset-top), 0.75rem)' }}>
-      <span className="flex-1 text-[15px] font-medium">✨ Yeni sürüm hazır</span>
-      <button onClick={() => setNeedRefresh(false)} className="px-2 text-[14px] opacity-70">Sonra</button>
-      <button onClick={() => updateServiceWorker(true)} className="rounded-xl bg-delft-500 px-4 py-2 text-[14px] font-semibold text-white">Güncelle</button>
-    </div>
-  )
 }
 
 const tabs: { id: Tab; label: string; icon: typeof HomeIcon }[] = [
@@ -72,10 +55,9 @@ export default function App() {
     window.scrollTo(0, 0)
   }, [onboarded])
 
-  if (!onboarded) return <><Onboarding /><UpdateToast /></>
-
   let content: React.ReactNode
-  if (route.name === 'session') content = <Session key={JSON.stringify(route)} route={route} />
+  if (!onboarded) content = <Onboarding />
+  else if (route.name === 'session') content = <Session key={JSON.stringify(route)} route={route} />
   else if (route.name === 'item') content = <ItemDetail id={route.id} />
   else if (route.name === 'listen') content = <ListenMode />
   else if (route.name === 'speak') content = <SpeakMode />
@@ -94,20 +76,22 @@ export default function App() {
           </div>
         </main>
         <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 0.75rem)' }}>
-          <div className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[28px] bg-white/85 p-1.5 shadow-[0_18px_40px_-18px_rgba(29,45,104,0.55),0_2px_6px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.06] backdrop-blur-xl dark:bg-night-3/85 dark:ring-white/10">
+          <div className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[28px] bg-white/90 px-1.5 pb-1.5 pt-2 shadow-[0_18px_40px_-18px_rgba(33,76,169,0.5),0_2px_6px_rgba(20,38,75,0.05)] ring-1 ring-delft-900/[0.05] backdrop-blur-xl dark:bg-night-3/85 dark:ring-white/10">
             {tabs.map(({ id, label, icon: Icon }) => {
               const active = id === tab
               return (
                 <button
                   key={id}
                   onClick={() => navigate({ name: 'tabs', tab: id })}
+                  aria-current={active ? 'page' : undefined}
                   className={cx(
-                    'tap flex flex-col items-center gap-0.5 rounded-[22px] py-2 text-[11px] font-semibold transition-colors',
-                    active ? 'bg-gradient-to-b from-delft-500 to-delft-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_8px_16px_-8px_rgba(42,75,209,0.9)]' : 'text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300',
+                    'tap flex flex-col items-center gap-0.5 rounded-[20px] pb-1 pt-1 text-[11px] font-semibold transition-colors',
+                    active ? 'text-delft-700 dark:text-delft-300' : 'text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300',
                   )}
                 >
-                  <Icon size={21} strokeWidth={active ? 2.4 : 2} />
+                  <Icon size={22} strokeWidth={active ? 2.4 : 1.9} fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.12 : 0} />
                   {label}
+                  <span className={cx('mt-0.5 h-[3px] w-7 rounded-full transition-colors', active ? 'bg-delft-600 dark:bg-delft-300' : 'bg-transparent')} />
                 </button>
               )
             })}
@@ -116,5 +100,7 @@ export default function App() {
       </div>
     )
   }
-  return <>{content}<UpdateToast /></>
+  // Ders / alıştırma ekranlarında güncelleme penceresi beklesin
+  const busy = onboarded && route.name !== 'tabs'
+  return <>{content}<UpdatePrompt busy={busy} /></>
 }

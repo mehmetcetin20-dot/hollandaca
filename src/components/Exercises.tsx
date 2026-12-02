@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Mic, Pause, PenLine, Play, RotateCcw, Square, Video as Youtube, Volume2 } from 'lucide-react'
-import { getItem, posLabel, withArt, words, type Item } from '../data'
+import { Emoji } from './Emoji'
+import { createPortal } from 'react-dom'
+import { ArrowRight, Check, Mic, Pause, PenLine, Play, RotateCcw, Square, Video as Youtube, Volume2, X } from 'lucide-react'
+import { catInfo, getItem, posLabel, withArt, words, type Item } from '../data'
 import { lessons, minimalPairs } from '../data/lessons'
 import { haptic, play, sfx } from '../lib/audio'
 import type { Ex } from '../lib/exercises'
@@ -45,8 +47,8 @@ function Eyebrow({ children, tone = 'delft' }: { children: React.ReactNode; tone
   )
 }
 
-/** Beyaz, altı kalın "basılabilir" kutu (seçenekler, eşleştirme, kelime parçaları) */
-const pressable = 'bg-white ring-1 ring-slate-900/[0.08] shadow-[0_3px_0_rgba(15,23,42,0.08)] active:translate-y-[2px] active:shadow-[0_1px_0_rgba(15,23,42,0.08)] dark:bg-night-2 dark:ring-white/10 dark:shadow-[0_3px_0_rgba(0,0,0,0.45)]'
+/** Beyaz, yumuşak gölgeli basılabilir kutu (seçenekler, eşleştirme, kelime parçaları) */
+const pressable = 'bg-white ring-1 ring-delft-900/[0.06] shadow-[0_10px_22px_-16px_rgba(33,76,169,0.55)] active:scale-[0.98] dark:bg-night-2 dark:ring-white/10 dark:shadow-none'
 
 function Option({ children, state, onClick, disabled }: { children: React.ReactNode; state?: 'right' | 'wrong' | 'dim'; onClick: () => void; disabled?: boolean }) {
   return (
@@ -54,14 +56,16 @@ function Option({ children, state, onClick, disabled }: { children: React.ReactN
       disabled={disabled}
       onClick={onClick}
       className={cx(
-        'w-full rounded-2xl px-4 py-4 text-left text-[17px] font-semibold transition-all duration-100',
+        'flex w-full items-center gap-3 rounded-[20px] px-4 py-4 text-left text-[17px] font-semibold transition-all duration-100',
         !state && cx(pressable, 'hover:ring-delft-300'),
-        state === 'right' && 'animate-pop bg-emerald-50 text-emerald-900 ring-2 ring-emerald-500 shadow-[0_3px_0_#10b981] dark:bg-emerald-500/15 dark:text-emerald-100',
-        state === 'wrong' && 'animate-shake bg-rose-50 text-rose-900 ring-2 ring-rose-500 shadow-[0_3px_0_#f43f5e] dark:bg-rose-500/15 dark:text-rose-100',
+        state === 'right' && 'animate-pop bg-gradient-to-b from-delft-500 to-delft-700 text-white shadow-[0_12px_24px_-12px_rgba(33,76,169,0.9)]',
+        state === 'wrong' && 'animate-shake bg-rose-50 text-rose-900 ring-2 ring-rose-500 dark:bg-rose-500/15 dark:text-rose-100',
         state === 'dim' && 'bg-white opacity-45 ring-1 ring-slate-900/5 dark:bg-night-2',
       )}
     >
-      {children}
+      <span className="min-w-0 flex-1">{children}</span>
+      {state === 'right' && <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-delft-700"><Check size={15} strokeWidth={3.2} /></span>}
+      {state === 'wrong' && <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-rose-500 text-white"><X size={15} strokeWidth={3} /></span>}
     </button>
   )
 }
@@ -87,28 +91,39 @@ export function LearnCard({ ex, onNext }: ExProps & { ex: Extract<Ex, { type: 'l
       <div><Eyebrow tone="amber">✨ {it.kind === 'word' ? 'Yeni kelime' : 'Yeni cümle'}</Eyebrow></div>
       {it.kind === 'word' ? <WordCard w={it} autoplay={autoplay} /> : <SentenceCard s={it} autoplay={autoplay} />}
       <NoteEditor id={it.id} />
-      <div className="mt-auto pt-6">
-        <Button className="w-full" onClick={onNext}>Anladım, devam</Button>
-      </div>
+      {/* Devam butonu ekranın altında sabit (animasyonlu kapsayıcı fixed'i bozmasın diye body'ye) */}
+      {createPortal(
+        <div className="pb-safe fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-cream via-cream/95 to-transparent pt-8 dark:from-night dark:via-night/95">
+          <div className="mx-auto max-w-xl px-5 pb-3">
+            <Button className="w-full" onClick={onNext}>Anladım, devam <ArrowRight size={19} strokeWidth={2.5} /></Button>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   )
 }
 
 export function WordCard({ w, autoplay }: { w: Extract<Item, { kind: 'word' }>; autoplay?: boolean }) {
   return (
-    <div className="card relative overflow-hidden p-6">
-      <div className="tiles-delft pointer-events-none absolute inset-x-0 top-0 h-28 opacity-[0.07] [mask-image:linear-gradient(to_bottom,black,transparent)] dark:opacity-[0.12]" />
-      <div className="relative flex items-start justify-between gap-3">
-        <div className="grid h-20 w-20 place-items-center rounded-[24px] bg-gradient-to-br from-delft-50 to-delft-100 text-5xl leading-none ring-1 ring-delft-200/60 dark:from-white/10 dark:to-white/5 dark:ring-white/10">{w.emoji}</div>
-        <AudioButton text={w.nl} opts={{ kind: 'word' }} size="lg" autoPlay={autoplay} />
+    <div className="card relative overflow-hidden p-3">
+      {/* Üstte iç boşluklu görsel alanı */}
+      <div className="relative grid h-40 place-items-center overflow-hidden rounded-[22px] bg-gradient-to-br from-delft-50 via-white to-delft-100 ring-1 ring-delft-100 dark:from-white/10 dark:via-white/5 dark:to-white/[0.02] dark:ring-white/10">
+        <div className="tiles-delft pointer-events-none absolute inset-0 opacity-[0.06] dark:opacity-[0.1]" />
+        <span className="relative text-[84px] leading-none drop-shadow-[0_10px_14px_rgba(33,76,169,0.18)]"><Emoji e={w.emoji} /></span>
+        <div className="absolute left-3 top-3 flex items-center gap-1.5">
+          <ArtBadge art={w.pos === 'n' ? w.art : ''} />
+          <span className="rounded-full bg-white/80 px-2.5 py-1 text-[12px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-300">{posLabel[w.pos]}</span>
+        </div>
+        <AudioButton text={w.nl} opts={{ kind: 'word' }} size="md" autoPlay={autoplay} className="absolute bottom-3 right-3 flex-row-reverse" />
       </div>
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <ArtBadge art={w.pos === 'n' ? w.art : ''} />
-        <span className="text-[13px] text-slate-500">{posLabel[w.pos]}</span>
-      </div>
-      <h1 className={cx('font-display mt-1 break-words font-semibold', fit(w.nl))}>{w.nl}</h1>
-      <div className="mt-1"><Say text={w.say} /></div>
-      <p className="mt-3 text-xl font-medium text-slate-700 dark:text-slate-200">{w.tr}</p>
+      <div className="px-3 pb-3 pt-4">
+        <h1 className={cx('font-display break-words font-semibold leading-tight', fit(w.nl))}>{w.nl}</h1>
+        <div className="mt-1"><Say text={w.say} /></div>
+        <div className="mt-4 border-t border-slate-900/[0.07] pt-3.5 dark:border-white/10">
+          <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-slate-400">Türkçesi</p>
+          <p className="mt-1 text-xl font-medium text-slate-800 dark:text-slate-100">{w.tr}</p>
+        </div>
       {w.forms && (
         <p className="mt-2 text-[14px] text-slate-500 dark:text-slate-400">
           {w.pos === 'v' ? 'Çekim: ' : 'Çoğul: '}
@@ -122,6 +137,7 @@ export function WordCard({ w, autoplay }: { w: Extract<Item, { kind: 'word' }>; 
         </div>
         <p className="mt-1.5 pl-12 text-[15px] text-slate-500 dark:text-slate-400">{w.exTr}</p>
       </div>
+      </div>
     </div>
   )
 }
@@ -130,13 +146,16 @@ export function SentenceCard({ s, autoplay }: { s: Extract<Item, { kind: 'senten
   const toks = s.nl.split(' ')
   const [open, setOpen] = useState<number | null>(null)
   return (
-    <div className="card relative overflow-hidden p-6">
-      <div className="tiles-delft pointer-events-none absolute inset-x-0 top-0 h-28 opacity-[0.07] [mask-image:linear-gradient(to_bottom,black,transparent)] dark:opacity-[0.12]" />
-      <div className="relative flex items-center justify-between">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-delft-50 to-delft-100 text-2xl ring-1 ring-delft-200/60 dark:from-white/10 dark:to-white/5 dark:ring-white/10">💬</span>
-        <AudioButton text={s.nl} opts={{ kind: 'sentence' }} size="lg" autoPlay={autoplay} />
+    <div className="card relative overflow-hidden p-3">
+      {/* Üstte konu görseli: kelime kartıyla aynı düzen */}
+      <div className="relative grid h-28 place-items-center overflow-hidden rounded-[22px] bg-gradient-to-br from-delft-50 via-white to-delft-100 ring-1 ring-delft-100 dark:from-white/10 dark:via-white/5 dark:to-white/[0.02] dark:ring-white/10">
+        <div className="tiles-delft pointer-events-none absolute inset-0 opacity-[0.06] dark:opacity-[0.1]" />
+        <span className="relative text-[56px] leading-none drop-shadow-[0_10px_14px_rgba(33,76,169,0.18)]"><Emoji e={catInfo[s.cat]?.emoji ?? '💬'} /></span>
+        <span className="absolute left-3 top-3 rounded-full bg-white/80 px-2.5 py-1 text-[12px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-300">{catInfo[s.cat]?.label ?? 'Cümle'}</span>
+        <AudioButton text={s.nl} opts={{ kind: 'sentence' }} size="md" autoPlay={autoplay} className="absolute bottom-3 right-3 flex-row-reverse" />
       </div>
-      <h1 className="font-display mt-4 flex flex-wrap gap-x-2 gap-y-1 text-[30px] font-semibold leading-tight">
+      <div className="px-3 pb-3 pt-4">
+      <h1 className="font-display flex flex-wrap gap-x-2 gap-y-1 text-[28px] font-semibold leading-tight">
         {toks.map((t, i) => {
           const clean = t.replace(/[.,!?]/g, '').toLowerCase()
           const w = words.find((x) => x.nl.toLowerCase() === clean)
@@ -152,9 +171,13 @@ export function SentenceCard({ s, autoplay }: { s: Extract<Item, { kind: 'senten
           )
         })}
       </h1>
-      <p className="mt-4 text-xl font-medium text-slate-700 dark:text-slate-200">{s.tr}</p>
+      <div className="mt-4 border-t border-slate-900/[0.07] pt-3.5 dark:border-white/10">
+        <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-slate-400">Türkçesi</p>
+        <p className="mt-1 text-xl font-medium text-slate-800 dark:text-slate-100">{s.tr}</p>
+      </div>
       {s.note && <p className="mt-4 rounded-2xl bg-amber-50 p-3 text-[15px] text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">💡 {s.note}</p>}
       <p className="mt-3 text-[13px] text-slate-400">Altı çizili kelimelere dokun → anlamı</p>
+      </div>
     </div>
   )
 }
@@ -192,7 +215,7 @@ export function LessonView({ id, onNext, nextLabel = 'Derse geç' }: { id: strin
     <div className="animate-rise flex flex-1 flex-col">
       <div><Eyebrow tone={l.kind === 'telaffuz' ? 'delft' : 'amber'}>Mini ders · {l.kind === 'telaffuz' ? 'Telaffuz' : 'Gramer'}</Eyebrow></div>
       <div className="flex items-center gap-3.5">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white text-3xl shadow-[0_8px_20px_-10px_rgba(29,45,104,0.4)] ring-1 ring-slate-900/[0.06] dark:bg-night-2 dark:ring-white/10">{l.emoji}</span>
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white text-3xl shadow-[0_8px_20px_-10px_rgba(29,45,104,0.4)] ring-1 ring-slate-900/[0.06] dark:bg-night-2 dark:ring-white/10"><Emoji e={l.emoji} /></span>
         <h1 className="font-display text-[30px] font-semibold leading-tight">{l.title}</h1>
       </div>
       <div className="mt-5 space-y-3">
@@ -245,17 +268,17 @@ export function MC({ ex, onAnswer }: ExProps & { ex: Extract<Ex, { type: 'mc' }>
   return (
     <Prompt label={ex.dir === 'nl-tr' ? 'Bu ne demek?' : 'Hollandacası hangisi?'}>
       {ex.dir === 'nl-tr' ? (
-        <div className="mb-7">
+        <div className="card mb-6 p-5">
           <AudioButton text={it.nl} opts={{ kind: it.kind }} size={it.kind === 'word' ? 'md' : 'sm'} autoPlay={autoplay} />
           <h2 className={cx('font-display mt-3 break-words font-semibold', it.kind === 'word' ? fit(display(it)) : 'text-[26px] leading-snug')}>{display(it)}</h2>
         </div>
       ) : (
-        <div className="mb-7">
-          {it.kind === 'word' && <div className="mb-3 grid h-16 w-16 place-items-center rounded-[20px] bg-white text-4xl shadow-[0_8px_20px_-10px_rgba(29,45,104,0.4)] ring-1 ring-slate-900/[0.06] dark:bg-night-2 dark:ring-white/10">{it.emoji}</div>}
-          <h2 className={cx('font-display font-semibold', it.kind === 'word' ? 'text-[32px] leading-tight' : 'text-[26px] leading-snug')}>{it.tr}</h2>
+        <div className="card mb-6 flex items-center gap-4 p-5">
+          {it.kind === 'word' && <div className="grid h-16 w-16 shrink-0 place-items-center rounded-[20px] bg-delft-50 text-4xl ring-1 ring-delft-100 dark:bg-white/5 dark:ring-white/10"><Emoji e={it.emoji} /></div>}
+          <h2 className={cx('font-display min-w-0 font-semibold', it.kind === 'word' ? 'text-[30px] leading-tight' : 'text-[26px] leading-snug')}>{it.tr}</h2>
         </div>
       )}
-      <div className="grid gap-2.5">
+      <div className={cx('grid gap-2.5', ex.options.every((id) => { const o = getItem(id); return (ex.dir === 'nl-tr' ? o.tr : display(o)).length <= 13 }) && 'grid-cols-2')}>
         {ex.options.map((id) => {
           const o = getItem(id)
           return (
@@ -308,7 +331,7 @@ export function TypeAnswer({ ex, onAnswer, answered }: ExProps & { ex: Extract<E
         <div className="mb-7 flex justify-center"><AudioButton text={it.nl} opts={{ kind: it.kind }} size="lg" autoPlay /></div>
       ) : (
         <div className="mb-7">
-          {it.kind === 'word' && <div className="mb-3 grid h-16 w-16 place-items-center rounded-[20px] bg-white text-4xl shadow-[0_8px_20px_-10px_rgba(29,45,104,0.4)] ring-1 ring-slate-900/[0.06] dark:bg-night-2 dark:ring-white/10">{it.emoji}</div>}
+          {it.kind === 'word' && <div className="mb-3 grid h-16 w-16 place-items-center rounded-[20px] bg-white text-4xl shadow-[0_8px_20px_-10px_rgba(29,45,104,0.4)] ring-1 ring-slate-900/[0.06] dark:bg-night-2 dark:ring-white/10"><Emoji e={it.emoji} /></div>}
           <h2 className="font-display text-[32px] font-semibold leading-tight">{it.tr}</h2>
           {it.kind === 'word' && it.pos === 'n' && <p className="mt-1 text-[14px] text-slate-500">İstersen artikelle yaz (de / het)</p>}
         </div>
@@ -353,7 +376,7 @@ export function DeHet({ ex, onAnswer }: ExProps & { ex: Extract<Ex, { type: 'deh
   return (
     <Prompt label="de mi, het mi?">
       <div className="mb-10 text-center">
-        <div className="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-[24px] bg-white text-5xl shadow-[0_10px_24px_-12px_rgba(29,45,104,0.45)] ring-1 ring-slate-900/[0.06] dark:bg-night-2 dark:ring-white/10">{it.emoji}</div>
+        <div className="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-[24px] bg-white text-5xl shadow-[0_10px_24px_-12px_rgba(29,45,104,0.45)] ring-1 ring-slate-900/[0.06] dark:bg-night-2 dark:ring-white/10"><Emoji e={it.emoji} /></div>
         <h2 className={cx('font-display break-words font-semibold', fit(`het ${it.nl}`, 'xl'))}>
           <span className={cx('mr-2 transition', chosen ? (it.art === 'het' ? 'text-amber-600' : 'text-delft-600') : 'text-slate-300 dark:text-slate-600')}>{chosen ? it.art : '___'}</span>
           {it.nl}
@@ -367,12 +390,12 @@ export function DeHet({ ex, onAnswer }: ExProps & { ex: Extract<Ex, { type: 'deh
             disabled={!!chosen}
             onClick={() => pickArt(a)}
             className={cx(
-              'font-display h-24 rounded-3xl text-[34px] font-semibold text-white transition-all duration-100 active:translate-y-[3px]',
+              'font-display h-24 rounded-3xl text-[34px] font-semibold text-white transition-all duration-100 active:scale-[0.97]',
               !chosen && (a === 'de'
-                ? 'bg-gradient-to-b from-delft-400 to-delft-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_5px_0_#1f3384] active:shadow-[0_2px_0_#1f3384]'
-                : 'bg-gradient-to-b from-amber-400 to-orange-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_5px_0_#c2410c] active:shadow-[0_2px_0_#c2410c]'),
-              chosen && a === it.art && 'animate-pop bg-emerald-500 shadow-[0_5px_0_#047857]',
-              chosen && a !== it.art && a === chosen && 'animate-shake bg-rose-500 shadow-[0_5px_0_#be123c]',
+                ? 'bg-gradient-to-b from-delft-500 to-delft-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_14px_28px_-14px_rgba(33,76,169,0.9)]'
+                : 'bg-gradient-to-b from-amber-400 to-orange-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_14px_28px_-14px_rgba(234,88,12,0.9)]'),
+              chosen && a === it.art && 'animate-pop bg-emerald-500 shadow-[0_14px_28px_-14px_rgba(5,150,105,0.9)]',
+              chosen && a !== it.art && a === chosen && 'animate-shake bg-rose-500 shadow-[0_14px_28px_-14px_rgba(225,29,72,0.9)]',
               chosen && a !== it.art && a !== chosen && 'bg-slate-300 opacity-40 dark:bg-white/10',
             )}
           >
@@ -415,8 +438,8 @@ export function Match({ ex, onAnswer }: ExProps & { ex: Extract<Ex, { type: 'mat
     cx(
       'min-h-16 w-full rounded-2xl px-3 py-3 text-[16px] font-semibold transition-all duration-100',
       isDone ? 'bg-emerald-50 text-emerald-700 opacity-40 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20' :
-        isBad ? 'animate-shake bg-rose-50 ring-2 ring-rose-500 shadow-[0_3px_0_#f43f5e] dark:bg-rose-500/15' :
-          active ? 'bg-delft-50 text-delft-800 ring-2 ring-delft-500 shadow-[0_3px_0_#3b63ec] dark:bg-delft-400/15 dark:text-delft-100' : pressable,
+        isBad ? 'animate-shake bg-rose-50 ring-2 ring-rose-500 dark:bg-rose-500/15' :
+          active ? 'bg-delft-50 text-delft-800 ring-2 ring-delft-500 dark:bg-delft-400/15 dark:text-delft-100' : pressable,
     )
   return (
     <Prompt label="Eşleştir">
@@ -456,7 +479,7 @@ export function Build({ ex, onAnswer, answered }: ExProps & { ex: Extract<Ex, { 
       <h2 className="font-display mb-5 text-[26px] font-semibold leading-snug">{it.tr}</h2>
       <div className={cx('mb-5 flex min-h-[7.5rem] flex-wrap content-start gap-2 rounded-3xl border-2 border-dashed p-3 transition', res === null ? 'border-delft-300/60 bg-white/50 dark:border-white/10 dark:bg-white/[0.02]' : res ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-500/10' : 'animate-shake border-rose-500 bg-rose-50/50 dark:bg-rose-500/10')}>
         {used.map((i, j) => (
-          <button key={j} disabled={answered} onClick={() => setUsed(used.filter((_, m) => m !== j))} className="animate-pop rounded-xl bg-delft-50 px-3.5 py-2.5 text-[17px] font-semibold text-delft-800 ring-1 ring-delft-200 shadow-[0_3px_0_#b9cdfe] transition-all duration-100 active:translate-y-[2px] dark:bg-delft-400/15 dark:text-delft-100 dark:ring-delft-400/20 dark:shadow-[0_3px_0_rgba(0,0,0,0.45)]">
+          <button key={j} disabled={answered} onClick={() => setUsed(used.filter((_, m) => m !== j))} className="animate-pop rounded-xl bg-delft-50 px-3.5 py-2.5 text-[17px] font-semibold text-delft-800 ring-1 ring-delft-200 transition-all duration-100 active:scale-[0.97] dark:bg-delft-400/15 dark:text-delft-100 dark:ring-delft-400/20">
             {ex.tokens[i]}
           </button>
         ))}

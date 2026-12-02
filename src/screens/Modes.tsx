@@ -1,5 +1,6 @@
 // Dinleme modu, konuşma modu ve tek başına mini ders ekranı.
 import { useEffect, useRef, useState } from 'react'
+import { Emoji } from '../components/Emoji'
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { catInfo, sentences, words, withArt, type Item, type SentenceCat } from '../data'
 import { LessonView, SpeakPanel } from '../components/Exercises'
@@ -11,6 +12,9 @@ import { getState, useStore } from '../lib/store'
 import { shuffle } from '../lib/text'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const img = (name: string) => `${import.meta.env.BASE_URL}img/${name}`
+const chipOn = 'bg-gradient-to-b from-[#2b59c3] to-delft-800 text-white shadow-[0_8px_16px_-8px_rgba(28,61,136,0.9)]'
+const chipOff = 'bg-white text-slate-600 shadow-[0_6px_14px_-10px_rgba(33,76,169,0.4)] ring-1 ring-delft-900/[0.06] dark:bg-night-2 dark:text-slate-300 dark:ring-white/10'
 
 type Source = 'learned' | 'today' | 'sentences' | 'words'
 
@@ -88,31 +92,37 @@ export function ListenMode() {
       <main className="flex flex-1 flex-col px-5 pb-10">
         <div className="scrollbar-none -mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
           {([['learned', 'Öğrendiklerim'], ['today', 'Bugünün dersi'], ['sentences', '100 cümle'], ['words', '500 kelime']] as const).map(([k, l]) => (
-            <button key={k} onClick={() => setSource(k)} className={cx('tap shrink-0 rounded-full px-3.5 py-1.5 text-[14px] font-semibold', source === k ? 'bg-gradient-to-b from-delft-500 to-delft-700 text-white shadow-[0_6px_14px_-6px_rgba(42,75,209,0.8)]' : 'bg-white text-slate-600 ring-1 ring-slate-900/[0.07] dark:bg-night-2 dark:text-slate-300 dark:ring-white/10')}>{l}</button>
+            <button key={k} onClick={() => setSource(k)} className={cx('tap shrink-0 rounded-full px-3.5 py-2 text-[14px] font-bold', source === k ? chipOn : chipOff)}>{l}</button>
           ))}
         </div>
 
         {it ? (
-          <div className="hero mt-6 flex flex-1 flex-col items-center justify-center rounded-[30px] p-8 text-center">
-            <div className="tiles absolute inset-0 -z-10 opacity-[0.08]" />
-            {it.kind === 'word' && <div className="grid h-24 w-24 place-items-center rounded-[28px] bg-white/15 text-6xl ring-1 ring-white/20">{it.emoji}</div>}
-            <h2 className={cx('font-display mt-5 break-words font-semibold', it.kind === 'word' ? fit(withArt(it)) : 'text-[28px] leading-snug')}>{it.kind === 'word' ? withArt(it) : it.nl}</h2>
-            <p className={cx('mt-3 text-xl transition', phase === 'nl' ? 'text-transparent' : 'text-white/85')}>{it.tr}</p>
-            {it.kind === 'word' && (
-              <p className={cx('mt-5 text-[16px] transition', phase === 'ex' ? 'text-white/75' : 'text-transparent')}>{it.ex}<br /><span className="text-[14px]">{it.exTr}</span></p>
-            )}
-            <p className="mt-6 rounded-full bg-white/15 px-3 py-1 text-[13px] font-semibold text-white/80">{i + 1} / {list.length}</p>
+          <div className="card mt-5 flex flex-1 flex-col p-3">
+            {/* Üstte kanal fotoğrafı, köşede kelimenin emojisi */}
+            <div className="relative h-36 overflow-hidden rounded-[22px]">
+              <img src={img('canal.webp')} alt="" className="h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-delft-950/35 to-transparent" />
+              <span className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[13px] font-bold text-delft-700 shadow-sm">{i + 1} / {list.length}</span>
+              {it.kind === 'word' && <span className="absolute bottom-3 left-3 grid h-14 w-14 place-items-center rounded-2xl bg-white/95 text-[32px] shadow-lg"><Emoji e={it.emoji} /></span>}
+            </div>
+            <div className="flex flex-1 flex-col items-center justify-center px-3 py-6 text-center">
+              <h2 className={cx('font-display break-words font-semibold leading-tight', it.kind === 'word' ? fit(withArt(it)) : 'text-[28px] leading-snug')}>{it.kind === 'word' ? withArt(it) : it.nl}</h2>
+              <p className={cx('mt-3 text-xl font-medium transition', phase === 'nl' ? 'text-transparent' : 'text-slate-700 dark:text-slate-200')}>{it.tr}</p>
+              {it.kind === 'word' && (
+                <p className={cx('mt-4 rounded-2xl px-4 py-3 text-[16px] transition', phase === 'ex' ? 'bg-delft-50 text-slate-700 dark:bg-white/5 dark:text-slate-200' : 'text-transparent')}>{it.ex}<br /><span className={cx('text-[14px]', phase === 'ex' && 'text-slate-500 dark:text-slate-400')}>{it.exTr}</span></p>
+              )}
+            </div>
           </div>
         ) : (
           <p className="mt-16 text-center text-slate-500">Bu listede henüz öğe yok.</p>
         )}
 
         <div className="mt-6 flex items-center justify-center gap-6">
-          <button onClick={() => jump(-1)} className="tap grid h-14 w-14 place-items-center rounded-full bg-white ring-1 ring-slate-900/10 dark:bg-night-2 dark:ring-white/10"><SkipBack size={22} /></button>
-          <button onClick={() => { if (playing) { run.current++; stopAudio() } setPlaying(!playing) }} disabled={!list.length} className="tap grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-delft-400 to-delft-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_0_8px_rgba(59,99,236,0.12),0_14px_30px_-10px_rgba(42,75,209,0.9)]">
+          <button onClick={() => jump(-1)} aria-label="Önceki" className="tap grid h-14 w-14 place-items-center rounded-full bg-white shadow-[0_10px_22px_-14px_rgba(33,76,169,0.6)] ring-1 ring-delft-900/[0.06] dark:bg-night-2 dark:ring-white/10"><SkipBack size={22} /></button>
+          <button onClick={() => { if (playing) { run.current++; stopAudio() } setPlaying(!playing) }} disabled={!list.length} aria-label={playing ? 'Duraklat' : 'Oynat'} className="tap grid h-20 w-20 place-items-center rounded-full bg-gradient-to-b from-[#2b59c3] to-delft-800 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_0_0_8px_rgba(57,119,245,0.12),0_16px_30px_-12px_rgba(28,61,136,0.95)]">
             {playing ? <Pause size={34} fill="currentColor" /> : <Play size={34} fill="currentColor" className="ml-1" />}
           </button>
-          <button onClick={() => jump(1)} className="tap grid h-14 w-14 place-items-center rounded-full bg-white ring-1 ring-slate-900/10 dark:bg-night-2 dark:ring-white/10"><SkipForward size={22} /></button>
+          <button onClick={() => jump(1)} aria-label="Sonraki" className="tap grid h-14 w-14 place-items-center rounded-full bg-white shadow-[0_10px_22px_-14px_rgba(33,76,169,0.6)] ring-1 ring-delft-900/[0.06] dark:bg-night-2 dark:ring-white/10"><SkipForward size={22} /></button>
         </div>
         <label className="mt-6 flex items-center justify-center gap-2 text-[15px] text-slate-600 dark:text-slate-300">
           <input type="checkbox" checked={readTr} onChange={(e) => setReadTr(e.target.checked)} className="h-5 w-5 accent-delft-600" />
@@ -134,15 +144,21 @@ export function SpeakMode() {
       <TopBar title="Konuşma (gölgeleme)" />
       <main className="flex flex-1 flex-col px-5 pb-10">
         <div className="scrollbar-none -mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
-          <button onClick={() => { setCat('all'); setI(0) }} className={cx('tap shrink-0 rounded-full px-3.5 py-1.5 text-[14px] font-semibold', cat === 'all' ? 'bg-gradient-to-b from-delft-500 to-delft-700 text-white shadow-[0_6px_14px_-6px_rgba(42,75,209,0.8)]' : 'bg-white text-slate-600 ring-1 ring-slate-900/[0.07] dark:bg-night-2 dark:text-slate-300 dark:ring-white/10')}>Tümü</button>
+          <button onClick={() => { setCat('all'); setI(0) }} className={cx('tap shrink-0 rounded-full px-3.5 py-2 text-[14px] font-bold', cat === 'all' ? chipOn : chipOff)}>Tümü</button>
           {(Object.keys(catInfo) as SentenceCat[]).map((c) => (
-            <button key={c} onClick={() => { setCat(c); setI(0) }} className={cx('tap shrink-0 rounded-full px-3.5 py-1.5 text-[14px] font-semibold', cat === c ? 'bg-gradient-to-b from-delft-500 to-delft-700 text-white shadow-[0_6px_14px_-6px_rgba(42,75,209,0.8)]' : 'bg-white text-slate-600 ring-1 ring-slate-900/[0.07] dark:bg-night-2 dark:text-slate-300 dark:ring-white/10')}>
-              {catInfo[c].emoji} {catInfo[c].label}
+            <button key={c} onClick={() => { setCat(c); setI(0) }} className={cx('tap shrink-0 rounded-full px-3.5 py-2 text-[14px] font-bold', cat === c ? chipOn : chipOff)}>
+              <Emoji e={catInfo[c].emoji} /> {catInfo[c].label}
             </button>
           ))}
         </div>
-        <div className="mt-5 rounded-2xl border-l-4 border-emerald-500 bg-emerald-50 p-4 text-[14px] text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200">
-          <b>Nasıl çalışılır?</b> 1) Dinle 2) Mikrofona dokunup aynı tonla söyle 3) "Karşılaştır" ile önce doğrusunu, sonra kendi sesini dinle. Araştırmalara göre bu yöntem akıcılığı ve tonlamayı geliştiriyor.
+        {/* Kafe fotoğraflı ipucu */}
+        <div className="relative mt-5 overflow-hidden rounded-[24px] shadow-[0_16px_32px_-20px_rgba(33,76,169,0.7)]">
+          <img src={img('cafe.webp')} alt="" className="absolute inset-0 h-full w-full object-cover object-[60%_50%]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-delft-950/85 via-delft-900/60 to-delft-900/10" />
+          <div className="relative max-w-[75%] p-5 text-white">
+            <p className="font-display text-[22px] font-semibold leading-tight">Dinle, söyle, karşılaştır</p>
+            <p className="mt-1.5 text-[14px] leading-snug text-white/85">Önce dinle, sonra mikrofona dokunup aynı tonla söyle. Bu yöntem akıcılığı ve tonlamayı geliştirir.</p>
+          </div>
         </div>
         <div className="mt-5" key={it.id}>
           <SpeakPanel text={it.nl} tr={it.tr} kind="sentence" />
