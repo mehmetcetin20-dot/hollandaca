@@ -62,10 +62,10 @@ export default function UpdatePrompt({ busy }: { busy: boolean }) {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-5" role="dialog" aria-modal="true" aria-labelledby="update-title">
-      <div className="animate-fade absolute inset-0 bg-delft-950/45 backdrop-blur-sm" />
+      <div className="animate-fade absolute inset-0 bg-delft-950/55" />
       <div className="animate-rise relative w-full max-w-sm overflow-hidden rounded-[30px] bg-white shadow-[0_30px_60px_-20px_rgba(13,26,54,0.6)] dark:bg-night-2 dark:ring-1 dark:ring-white/10">
         <div className="relative flex h-32 items-center justify-center bg-delft-100 dark:bg-night-3">
-          <img src={`${import.meta.env.BASE_URL}img/hero-home.webp`} alt="" className="absolute inset-0 h-full w-full object-cover object-[65%_35%]" />
+          <img src={`${import.meta.env.BASE_URL}img/hero-home.webp`} alt="" className="absolute inset-0 h-full w-full object-cover object-[70%_55%]" />
           <div className="absolute inset-0 bg-gradient-to-t from-white via-white/10 to-transparent dark:from-night-2" />
           <span className="relative mt-10 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-b from-delft-500 to-delft-700 text-white shadow-[0_10px_22px_-8px_rgba(33,76,169,0.9)] ring-4 ring-white dark:ring-night-2">
             <Sparkles size={26} />

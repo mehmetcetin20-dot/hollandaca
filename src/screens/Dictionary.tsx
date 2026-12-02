@@ -96,7 +96,7 @@ export default function Dictionary() {
     <div className="animate-fade">
       <PageHeader eyebrow={`${words.length} kelime · ${sentences.length} cümle`} title="Sözlük" />
 
-      <div ref={stickyRef} className="sticky top-0 z-10 -mx-5 mt-3 bg-cream/90 px-5 pb-3 pt-2 backdrop-blur-xl dark:bg-night/90" style={{ paddingTop: 'max(env(safe-area-inset-top), 0.5rem)' }}>
+      <div ref={stickyRef} className="sticky top-0 z-10 -mx-5 mt-3 bg-cream/[0.97] px-5 pb-3 pt-2 dark:bg-night/[0.97]" style={{ paddingTop: 'max(env(safe-area-inset-top), 0.5rem)' }}>
         <div className="relative">
           <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-delft-500" />
           <input
@@ -168,7 +168,13 @@ export default function Dictionary() {
           {wordSections.total === 0 && <Empty text="Bu filtrelerle kelime bulunamadı." />}
 
           {wordSections.groups.map(([k, list]) => (
-            <section key={k} ref={(el) => { sectionRefs.current[k] = el }} className="mt-4 scroll-mt-48">
+            <section
+              key={k}
+              ref={(el) => { sectionRefs.current[k] = el }}
+              className="mt-4 scroll-mt-48"
+              // Ekran dışındaki harf bölümleri çizilmez (500 satır zayıf telefonda yavaşlatıyordu)
+              style={{ contentVisibility: 'auto', containIntrinsicSize: `auto ${list.length * 73 + 40}px` }}
+            >
               <div className="mb-2 flex items-baseline gap-2 px-1">
                 <span className="font-display text-[26px] font-semibold leading-none text-delft-700 dark:text-delft-300">{k}</span>
                 <span className="text-[13px] font-semibold text-slate-400">{list.length}</span>

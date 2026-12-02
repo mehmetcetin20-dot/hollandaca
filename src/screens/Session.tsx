@@ -209,7 +209,7 @@ export default function Session({ route }: { route: Extract<Route, { name: 'sess
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
-      <header className="pt-safe sticky top-0 z-20 bg-cream/90 px-4 pb-3 backdrop-blur-xl dark:bg-night/90">
+      <header className="pt-safe sticky top-0 z-20 bg-cream/[0.97] px-4 pb-3 dark:bg-night/[0.97]">
         <div className="flex items-center justify-between gap-3 pt-1">
           <button aria-label="Kapat" onClick={() => setConfirmQuit(true)} className="tap grid h-11 w-11 place-items-center rounded-full bg-white text-slate-700 shadow-[0_8px_20px_-12px_rgba(33,76,169,0.55)] ring-1 ring-delft-900/[0.05] dark:bg-night-2 dark:text-slate-200 dark:ring-white/10">
             <X size={22} strokeWidth={2.4} />
@@ -241,7 +241,7 @@ export default function Session({ route }: { route: Extract<Route, { name: 'sess
       {answer && <Feedback ex={ex} answer={answer} onNext={next} />}
 
       {confirmQuit && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 p-4 backdrop-blur-sm sm:items-center" onClick={() => setConfirmQuit(false)}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-4 sm:items-center" onClick={() => setConfirmQuit(false)}>
           <div className="animate-rise pb-safe w-full max-w-md rounded-[28px] bg-white p-6 dark:bg-night-2" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-display text-[24px] font-semibold leading-tight">Dersi şimdi bırakmak mı istiyorsun?</h3>
             <p className="mt-2 text-slate-500">İlerlemen kaydedildi. Ana sayfadan kaldığın yerden devam edebilirsin.</p>
@@ -275,7 +275,7 @@ function Feedback({ ex, answer, onNext }: { ex: Ex; answer: Answer; onNext: () =
     sub = item.tr
   }
   return (
-    <div className="animate-rise pb-safe fixed inset-x-0 bottom-0 z-30 rounded-t-[30px] bg-white/95 shadow-[0_-16px_40px_-18px_rgba(33,76,169,0.45)] ring-1 ring-delft-900/[0.05] backdrop-blur-xl dark:bg-night-2/95 dark:ring-white/10">
+    <div className="animate-rise pb-safe fixed inset-x-0 bottom-0 z-30 rounded-t-[30px] bg-white shadow-[0_-16px_40px_-18px_rgba(33,76,169,0.45)] ring-1 ring-delft-900/[0.05] dark:bg-night-2 dark:ring-white/10">
       <div className="mx-auto max-w-xl px-5 pb-3 pt-4">
         <div className={cx('flex items-start gap-3.5 rounded-[22px] p-4 ring-1', ok ? 'bg-emerald-50 ring-emerald-100 dark:bg-emerald-500/10 dark:ring-emerald-400/20' : 'bg-rose-50 ring-rose-100 dark:bg-rose-500/10 dark:ring-rose-400/20')}>
           <div className={cx('animate-pop grid h-12 w-12 shrink-0 place-items-center rounded-full text-white shadow-[0_8px_16px_-8px_rgba(15,23,42,0.5)]', ok ? 'bg-gradient-to-b from-emerald-500 to-emerald-600' : 'bg-gradient-to-b from-rose-500 to-rose-600')}>
@@ -320,7 +320,7 @@ function Result({ run, onRestart }: { run: Run; onRestart: () => void }) {
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-5 pb-8">
       {/* Üstte değirmen fotoğrafı, zemine karışarak */}
       <div className="pointer-events-none relative -mx-5 h-60" aria-hidden="true" style={{ maskImage: 'linear-gradient(to bottom, #000 45%, transparent 100%)', WebkitMaskImage: 'linear-gradient(to bottom, #000 45%, transparent 100%)' }}>
-        <img src={`${import.meta.env.BASE_URL}img/hero-home.webp`} alt="" className="h-full w-full object-cover object-[center_35%]" />
+        <img src={`${import.meta.env.BASE_URL}img/hero-home.webp`} alt="" className="h-full w-full object-cover object-[center_55%]" />
       </div>
       <div className="animate-rise relative -mt-32 flex flex-col items-center text-center">
         <div className="relative">

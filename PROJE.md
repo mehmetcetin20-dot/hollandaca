@@ -218,7 +218,7 @@ Kaynaklar: [RUG Dutch Survival Kit](https://www.rug.nl/language-centre/develop-y
 - **Profil resmi:** profil ekranında yuvarlak resme dokununca seçilir: kendi fotoğrafı (ortadan kare kırpılıp 256 px JPEG'e küçültülür, ~5–20 KB, sadece telefonda saklanır, yedek dosyasına dahil) ya da 16 çizim avatar (8 kadın, 8 erkek; `public/avatars/a01–a16.svg`, toplam ~230 KB). Avatarlar [Notionists](https://www.dicebear.com/styles/notionists/) stili (Zoish, CC0 — serbest kullanım), DiceBear ile üretildi. Seçilmezse adın baş harfi görünür.
 - Hollanda havası her sayfaya büyük fotoğraf koyarak değil, birkaç doğru noktada (ana sayfa, karşılama, profil, ipucu kartı) verilir.
 - Atmosfer fotoğrafları (`public/img/`), [Unsplash Lisansı](https://unsplash.com/license) ile ücretsiz:
-  - `hero-home.webp` ve `tulips.webp`: lale tarlası ve yel değirmeni (aynı fotoğraftan iki kırpım), [Lara Vincere](https://unsplash.com/photos/a-field-of-flowers-with-a-windmill-in-the-background-8ErlULU0igM)
+  - `hero-home.webp` (değirmen, kanal ve laleler) ve `tulips.webp` (alt lale şeridi): ChatGPT ile üretildi (2026-12-02), mockup'taki sahneye göre.
   - `hero-welcome.webp`: Amsterdam kanal evleri, [Tobias Kordt](https://unsplash.com/photos/white-and-brown-concrete-building-beside-body-of-water-under-blue-sky-during-daytime-2GaBftOdewQ)
   - `canal.webp` (dinleme modu): ağaçlı kanal, [Adrien Olichon](https://unsplash.com/photos/boats-on-canal-in-amsterdam-QRtym77B6xk)
   - `cafe.webp` (konuşma modu, sesi dene): kafe terası, [Phillip Flores](https://unsplash.com/photos/outdoor-cafe-table-with-coffee-and-chairs-v2bG2TG6EL0)

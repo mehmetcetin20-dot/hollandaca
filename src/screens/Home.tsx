@@ -20,12 +20,8 @@ function greeting() {
 const img = (name: string) => `${import.meta.env.BASE_URL}img/${name}`
 /** Fotoğrafın üstü ve altı zemine yumuşakça karışsın */
 const fadeY = {
-  maskImage: 'linear-gradient(to bottom, transparent 0%, #000 16%, #000 70%, transparent 100%)',
-  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 16%, #000 70%, transparent 100%)',
-}
-const fadeUp = {
-  maskImage: 'linear-gradient(to top, #000 35%, transparent 100%)',
-  WebkitMaskImage: 'linear-gradient(to top, #000 35%, transparent 100%)',
+  maskImage: 'linear-gradient(to bottom, transparent 0%, #000 12%, #000 80%, transparent 100%)',
+  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 12%, #000 80%, transparent 100%)',
 }
 
 export default function Home() {
@@ -70,8 +66,8 @@ export default function Home() {
   return (
     <div className="animate-fade">
       {/* Menünün arkasında laleler (dekor) */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 -z-10 mx-auto h-36 max-w-xl overflow-hidden opacity-90 dark:opacity-40" style={fadeUp} aria-hidden="true">
-        <img src={img('tulips.webp')} alt="" className="h-full w-full object-cover object-top" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 -z-10 mx-auto max-w-xl transform-gpu dark:opacity-40" aria-hidden="true">
+        <img src={img('tulips.webp')} alt="" className="block h-auto w-full" />
       </div>
 
       {/* Selamlama */}
@@ -97,7 +93,7 @@ export default function Home() {
       {/* Kenardan kenara fotoğraflı karşılama */}
       <section className="relative -mx-5 -mt-3 h-[392px]">
         <div className="absolute inset-0" style={fadeY}>
-          <img src={img('hero-home.webp')} alt="Lale tarlası ve yel değirmeni" className="h-full w-full object-cover object-[center_30%]" />
+          <img src={img('hero-home.webp')} alt="Kanal kenarında yel değirmeni ve laleler" className="h-full w-full object-cover object-bottom" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#f8faff] via-[#f8faff]/55 to-transparent to-75% dark:from-night dark:via-night/70" />
         </div>
         <div className="relative px-6 pt-16">

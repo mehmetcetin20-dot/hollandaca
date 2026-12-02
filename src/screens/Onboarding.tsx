@@ -30,7 +30,7 @@ export default function Onboarding() {
           <div className="relative mt-8 h-56 overflow-hidden rounded-[32px] bg-delft-100 shadow-[0_22px_44px_-24px_rgba(33,76,169,0.7)] dark:bg-night-3">
             <img src={`${import.meta.env.BASE_URL}img/hero-welcome.webp`} alt="Amsterdam'da kanal evleri" className="h-full w-full object-cover" />
             <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-delft-950/35 to-transparent" />
-            <span className="absolute left-5 top-5 rounded-full bg-white/90 px-3 py-1 text-[12px] font-bold uppercase tracking-wider text-delft-700 shadow-sm backdrop-blur">Nederlands · A1</span>
+            <span className="absolute left-5 top-5 rounded-full bg-white/90 px-3 py-1 text-[12px] font-bold uppercase tracking-wider text-delft-700 shadow-sm">Nederlands · A1</span>
           </div>
           <h1 className="font-display mt-8 text-[44px] font-semibold leading-none">Welkom!</h1>
           <p className="mt-3 text-lg text-slate-600 dark:text-slate-300">

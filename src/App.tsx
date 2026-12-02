@@ -76,7 +76,7 @@ export default function App() {
           </div>
         </main>
         <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 0.75rem)' }}>
-          <div className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[28px] bg-white/90 px-1.5 pb-1.5 pt-2 shadow-[0_18px_40px_-18px_rgba(33,76,169,0.5),0_2px_6px_rgba(20,38,75,0.05)] ring-1 ring-delft-900/[0.05] backdrop-blur-xl dark:bg-night-3/85 dark:ring-white/10">
+          <div className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[28px] bg-white px-1.5 pb-1.5 pt-2 shadow-[0_18px_40px_-18px_rgba(33,76,169,0.5),0_2px_6px_rgba(20,38,75,0.05)] ring-1 ring-delft-900/[0.05] dark:bg-night-3 dark:ring-white/10">
             {tabs.map(({ id, label, icon: Icon }) => {
               const active = id === tab
               return (

@@ -88,7 +88,7 @@ export function AudioButton({ text, opts, size = 'md', autoPlay, className }: { 
 
 export function TopBar({ title, right, onBack }: { title?: ReactNode; right?: ReactNode; onBack?: () => void }) {
   return (
-    <header className="pt-safe sticky top-0 z-20 bg-cream/85 backdrop-blur-xl dark:bg-night/85">
+    <header className="pt-safe sticky top-0 z-20 bg-cream/[0.97] dark:bg-night/[0.97]">
       <div className="mx-auto flex h-14 max-w-xl items-center gap-3 px-4">
         <button onClick={onBack ?? back} aria-label="Geri" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-slate-700 shadow-[0_8px_20px_-12px_rgba(33,76,169,0.55)] ring-1 ring-delft-900/[0.05] dark:bg-night-2 dark:text-slate-200 dark:ring-white/10">
           <ChevronLeft size={24} strokeWidth={2.4} />
@@ -246,7 +246,7 @@ export function Sheet({ open, onClose, children }: { open: boolean; onClose: () 
   // body'ye taşınır: animasyonlu sayfa kapsayıcısı alt menünün altında kalmasına yol açıyordu
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" onClick={onClose}>
-      <div className="animate-fade absolute inset-0 bg-slate-950/40 backdrop-blur-sm" />
+      <div className="animate-fade absolute inset-0 bg-slate-950/50" />
       <div onClick={(e) => e.stopPropagation()} className="animate-rise pb-safe relative max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-[28px] bg-white p-5 sm:rounded-[28px] dark:bg-night-2">
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-slate-900/10 dark:bg-white/15" />
         {children}
