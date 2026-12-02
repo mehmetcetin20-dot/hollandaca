@@ -157,7 +157,7 @@ export default function Home() {
       </div>
 
       {/* Sıradaki adımlar */}
-      <div className="mt-4 grid gap-3">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
         <StepCard
           icon={due ? <RotateCcw size={21} /> : <Check size={22} strokeWidth={3} />}
           tone={due ? 'delft' : 'emerald'}

@@ -157,6 +157,15 @@
   }
 }
 
+/* Oransal ölçekleme (main.tsx): sayfa 'zoom' ile ölçeklenince ekran yüksekliğine bağlı
+   ölçüler de aynı oranda düzeltilir, yoksa tam ekran sayfalar kısa/uzun kalır. */
+.min-h-dvh {
+  min-height: calc(100dvh / var(--z, 1));
+}
+.max-h-\[88vh\] {
+  max-height: calc(88vh / var(--z, 1));
+}
+
 /* Karanlıkta ikincil gri yazılar biraz daha açık: okunurluk */
 .dark .text-slate-500 {
   color: var(--color-slate-400);
