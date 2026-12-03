@@ -1,6 +1,6 @@
 // Ders / tekrar / deneme oturumu yürütücüsü.
 // Her cevap anında kaydedilir; uygulama kapanırsa oturum kaldığı yerden devam eder.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { ArrowRight, Check, Flame, Sparkles, Trophy, X } from 'lucide-react'
 import { getItem, withArt, type Item } from '../data'
@@ -222,7 +222,12 @@ export default function Session({ route }: { route: Extract<Route, { name: 'sess
         </div>
       </header>
 
-      <main className={cx('flex flex-1 flex-col px-4 pt-3', ex.type === 'lesson' ? 'pb-0' : 'pb-40')} key={ex.key}>
+      <main
+        className={cx('flex flex-1 flex-col px-4 pt-3', ex.type === 'lesson' ? 'pb-0' : ex.type === 'learn' ? 'pb-24' : 'pb-10')}
+        // Cevap paneli açıkken alttaki boşluk panelin boyu kadar: panel hiçbir şeyi kapatmaz
+        style={answer ? { paddingBottom: 'calc(var(--fb-h, 240px) + 16px)' } : undefined}
+        key={ex.key}
+      >
         <ScrollTop />
         {ex.type === 'lesson' && <LessonView id={ex.lessonId} onNext={next} />}
         {ex.type === 'learn' && <LearnCard ex={ex} {...props} />}
@@ -259,7 +264,22 @@ function Feedback({ ex, answer, onNext }: { ex: Ex; answer: Answer; onNext: () =
   const ok = answer.correct
   const item = 'id' in ex ? getItem(ex.id) : null
   const ref = useRef<HTMLButtonElement>(null)
-  useEffect(() => { ref.current?.focus() }, [])
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => { ref.current?.focus({ preventScroll: true }) }, [])
+  // Panelin boyunu sayfaya bildir; içerik panelin altında kaldıysa görünür yere kaydır
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const root = document.documentElement
+    const apply = () => root.style.setProperty('--fb-h', `${el.offsetHeight}px`)
+    apply()
+    const ro = new ResizeObserver(apply)
+    ro.observe(el)
+    const t = setTimeout(() => {
+      if (root.scrollHeight > window.innerHeight + 2) window.scrollTo({ top: root.scrollHeight, behavior: 'smooth' })
+    }, 60)
+    return () => { ro.disconnect(); clearTimeout(t); root.style.removeProperty('--fb-h') }
+  }, [])
   let correctText: string | null = null
   let sub: string | null = null
   if (ex.type === 'pair') {
@@ -274,19 +294,19 @@ function Feedback({ ex, answer, onNext }: { ex: Ex; answer: Answer; onNext: () =
     sub = item.tr
   }
   return (
-    <div className="animate-rise pb-safe fixed inset-x-0 bottom-0 z-30 rounded-t-[28px] bg-white shadow-[0_-1.5px_0_var(--color-line)] dark:bg-night-2 dark:shadow-[0_-1px_0_rgb(255_255_255/0.1)]">
+    <div ref={box} className="animate-rise pb-safe fixed inset-x-0 bottom-0 z-30 rounded-t-[28px] bg-white shadow-[0_-1.5px_0_var(--color-line)] dark:bg-night-2 dark:shadow-[0_-1px_0_rgb(255_255_255/0.1)]">
       <div className="mx-auto max-w-xl px-5 pb-3 pt-4">
         <div className={cx('flex items-start gap-3.5 rounded-[20px] p-4', ok ? 'bg-emerald-50 dark:bg-emerald-500/10' : 'bg-rose-50 dark:bg-rose-500/10')}>
           <div className={cx('animate-pop grid h-12 w-12 shrink-0 place-items-center rounded-full text-white', ok ? 'bg-emerald-500' : 'bg-rose-500')}>
             {ok ? <Check size={26} strokeWidth={3} /> : <X size={26} strokeWidth={3} />}
           </div>
           <div className="min-w-0 flex-1">
-            <p className={cx('text-[24px] font-black leading-tight', ok ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200')}>
+            <p className={cx('text-[22px] font-black leading-tight', ok ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200')}>
               {ok ? (answer.hard ? 'Neredeyse!' : pickPraise()) : 'Doğru cevap:'}
             </p>
             {correctText && (
               <div className="mt-1 flex items-center gap-2">
-                <p className={cx('text-[17px] font-black', ok ? 'text-emerald-900 dark:text-emerald-100' : 'text-rose-900 dark:text-rose-100')}>{correctText}</p>
+                <p className={cx('text-[20px] font-black leading-tight', ok ? 'text-emerald-900 dark:text-emerald-100' : 'text-rose-900 dark:text-rose-100')}>{correctText}</p>
                 {item && <AudioButton text={item.nl} opts={{ kind: item.kind }} size="sm" />}
               </div>
             )}

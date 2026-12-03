@@ -93,7 +93,7 @@ export function LearnCard({ ex, onNext }: ExProps & { ex: Extract<Ex, { type: 'l
       <NoteEditor id={it.id} />
       {/* Devam butonu ekranın altında sabit (animasyonlu kapsayıcı fixed'i bozmasın diye body'ye) */}
       {createPortal(
-        <div className="pb-safe fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-white via-white/95 to-transparent pt-8 dark:from-night dark:via-night/95">
+        <div className="pb-safe fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-white via-white/95 to-transparent pt-5 dark:from-night dark:via-night/95">
           <div className="mx-auto max-w-xl px-5 pb-3">
             <Button className="w-full" onClick={onNext}>Anladım, devam <ArrowRight size={19} strokeWidth={2.5} /></Button>
           </div>
@@ -108,8 +108,8 @@ export function WordCard({ w, autoplay }: { w: Extract<Item, { kind: 'word' }>; 
   return (
     <div className="card relative overflow-hidden p-2.5">
       {/* Mavi riso alan: kelimenin resmi beyaz dairede */}
-      <div className="riso relative grid h-44 place-items-center overflow-hidden rounded-[14px] short:h-36">
-        <span className="grid h-[124px] w-[124px] place-items-center rounded-full bg-white text-[72px] leading-none shadow-[0_0_0_16px_var(--color-cobalt-soft)] short:h-[100px] short:w-[100px] short:text-[58px]">
+      <div className="riso relative grid h-44 place-items-center overflow-hidden rounded-[14px] short:h-24">
+        <span className="grid h-[124px] w-[124px] place-items-center rounded-full bg-white text-[72px] leading-none shadow-[0_0_0_16px_var(--color-cobalt-soft)] short:h-[70px] short:w-[70px] short:text-[40px] short:shadow-[0_0_0_9px_var(--color-cobalt-soft)]">
           <Emoji e={w.emoji} />
         </span>
         <div className="absolute left-3 top-3 flex items-center gap-1.5">
@@ -117,7 +117,7 @@ export function WordCard({ w, autoplay }: { w: Extract<Item, { kind: 'word' }>; 
           <span className="rounded-full bg-cobalt-soft px-2.5 py-1 text-[12px] font-extrabold text-white">{posLabel[w.pos]}</span>
         </div>
       </div>
-      <div className="px-2.5 pb-2.5 pt-4">
+      <div className="px-2.5 pb-2.5 pt-4 short:pt-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className={cx('break-words font-black leading-none', fit(w.nl))}>{w.nl}</h1>
@@ -125,16 +125,16 @@ export function WordCard({ w, autoplay }: { w: Extract<Item, { kind: 'word' }>; 
           </div>
           <AudioButton text={w.nl} opts={{ kind: 'word' }} size="md" autoPlay={autoplay} className="flex-col" />
         </div>
-        <p className="mt-3 text-[21px] font-black leading-snug text-cobalt dark:text-delft-300">{w.tr}</p>
+        <p className="mt-3 text-[21px] font-black leading-snug short:mt-2 text-cobalt dark:text-delft-300">{w.tr}</p>
         {w.forms && (
           <p className="mt-1 text-[14px] font-bold text-muted">
             {w.pos === 'v' ? 'Çekim: ' : 'Çoğul: '}
             <span className="font-black text-ink dark:text-slate-200">{w.pos === 'n' ? `de ${w.forms}` : w.forms}</span>
           </p>
         )}
-        <div className="mt-4 rounded-[18px] bg-mist p-4 dark:bg-white/[0.05]">
-          <p className="text-[13px] font-extrabold text-muted">Örnek cümle</p>
-          <div className="mt-1 flex items-start gap-3">
+        <div className="mt-4 rounded-[18px] bg-mist p-4 short:mt-3 short:p-3.5 dark:bg-white/[0.05]">
+          <p className="text-[13px] font-extrabold text-muted short:hidden">Örnek cümle</p>
+          <div className="mt-1 flex short:mt-0 items-start gap-3">
             <p className="min-w-0 flex-1 text-[18px] font-black leading-snug">{w.ex}</p>
             <AudioButton text={w.ex} opts={{ voice: 'F', kind: 'sentence' }} size="sm" className="mt-0.5" />
           </div>
@@ -150,8 +150,8 @@ export function SentenceCard({ s, autoplay }: { s: Extract<Item, { kind: 'senten
   const [open, setOpen] = useState<number | null>(null)
   return (
     <div className="card relative overflow-hidden p-2.5">
-      <div className="riso relative grid h-32 place-items-center overflow-hidden rounded-[14px] short:h-28">
-        <span className="grid h-20 w-20 place-items-center rounded-full bg-white text-[46px] leading-none shadow-[0_0_0_12px_var(--color-cobalt-soft)]">
+      <div className="riso relative grid h-32 place-items-center overflow-hidden rounded-[14px] short:h-24">
+        <span className="grid h-20 w-20 place-items-center rounded-full bg-white text-[46px] leading-none shadow-[0_0_0_12px_var(--color-cobalt-soft)] short:h-[60px] short:w-[60px] short:text-[34px] short:shadow-[0_0_0_9px_var(--color-cobalt-soft)]">
           <Emoji e={catInfo[s.cat]?.emoji ?? '💬'} />
         </span>
         <span className="absolute left-3 top-3 rounded-full bg-cobalt-soft px-2.5 py-1 text-[12px] font-extrabold text-white">{catInfo[s.cat]?.label ?? 'Cümle'}</span>
@@ -539,10 +539,14 @@ export function Cloze({ ex, onAnswer }: ExProps & { ex: Extract<Ex, { type: 'clo
     <Prompt label="Boşluğu doldur">
       <h2 className="font-display text-[26px] font-semibold leading-snug">
         {ex.before}{' '}
-        <span className={cx('inline-block min-w-20 rounded-lg border-b-4 px-1 text-center', chosen ? (chosen === ex.answer ? 'border-emerald-500 text-emerald-600' : 'border-rose-500 text-rose-600') : 'border-cobalt text-transparent')}>
-          {chosen ?? '____'}
+        {/* Boşluk ve hemen ardındaki noktalama aynı satırda kalır */}
+        <span className="whitespace-nowrap">
+          <span className={cx('inline-block min-w-20 rounded-lg border-b-4 px-1 text-center', chosen ? (chosen === ex.answer ? 'border-emerald-500 text-emerald-600' : 'border-rose-500 text-rose-600') : 'border-cobalt text-transparent')}>
+            {chosen ?? '____'}
+          </span>
+          {ex.after.match(/^\S*/)![0]}
         </span>
-        {ex.after}
+        {ex.after.replace(/^\S*/, '')}
       </h2>
       <p className="mb-7 mt-3 text-[16px] font-bold text-muted">{tr}</p>
       <div className="grid grid-cols-2 gap-2.5">
