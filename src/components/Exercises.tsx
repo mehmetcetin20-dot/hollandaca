@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Emoji } from './Emoji'
 import { createPortal } from 'react-dom'
-import { ArrowRight, Check, Mic, Pause, PenLine, Play, RotateCcw, Square, Video as Youtube, Volume2, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Mic, Pause, PenLine, Play, RotateCcw, Square, Video as Youtube, Volume2, X } from 'lucide-react'
 import { catInfo, getItem, posLabel, withArt, words, type Item } from '../data'
 import { lessons, minimalPairs } from '../data/lessons'
 import { haptic, play, sfx } from '../lib/audio'
@@ -213,6 +213,16 @@ export function LessonView({ id, onNext, nextLabel = 'Derse geç' }: { id: strin
   useEffect(() => {
     setState((s) => { s.lessonsSeen[id] = Date.now() })
   }, [id])
+  // Dersin sonu görünene kadar buton "Devamını oku" der: bilgiler atlanmasın
+  const endRef = useRef<HTMLDivElement>(null)
+  const [atEnd, setAtEnd] = useState(false)
+  useEffect(() => {
+    const el = endRef.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setAtEnd(true) }, { rootMargin: '0px 0px -90px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [id])
   return (
     <div className="animate-rise flex flex-1 flex-col">
       <div><Eyebrow tone={l.kind === 'telaffuz' ? 'delft' : 'amber'}>Mini ders · {l.kind === 'telaffuz' ? 'Telaffuz' : 'Gramer'}</Eyebrow></div>
@@ -257,10 +267,17 @@ export function LessonView({ id, onNext, nextLabel = 'Derse geç' }: { id: strin
       >
         <Youtube size={22} className="text-tangerine" /> Bu konuyla ilgili videoları izle
       </a>
+      <div ref={endRef} className="h-px" />
       {/* Buton ekranın altına sabit: kaydırmadan hep görünür */}
       {onNext && (
         <div className="sticky bottom-0 z-10 -mx-4 mt-auto bg-gradient-to-t from-white from-75% to-transparent px-4 pt-6 dark:from-night" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 16px)' }}>
-          <Button className="w-full" onClick={onNext}>{nextLabel}</Button>
+          {atEnd ? (
+            <Button className="w-full" onClick={onNext}>{nextLabel}</Button>
+          ) : (
+            <Button className="w-full" onClick={() => window.scrollBy({ top: window.innerHeight * 0.6, behavior: 'smooth' })}>
+              Devamını oku <ChevronDown size={20} strokeWidth={2.8} />
+            </Button>
+          )}
         </div>
       )}
     </div>

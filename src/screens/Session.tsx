@@ -223,6 +223,7 @@ export default function Session({ route }: { route: Extract<Route, { name: 'sess
       </header>
 
       <main className={cx('flex flex-1 flex-col px-4 pt-3', ex.type === 'lesson' ? 'pb-0' : 'pb-40')} key={ex.key}>
+        <ScrollTop />
         {ex.type === 'lesson' && <LessonView id={ex.lessonId} onNext={next} />}
         {ex.type === 'learn' && <LearnCard ex={ex} {...props} />}
         {ex.type === 'mc' && <MC ex={ex} {...props} />}
@@ -369,4 +370,10 @@ function Stat({ icon, value, label, tone }: { icon: React.ReactNode; value: stri
       <span className="mt-1 text-[12px] font-bold text-muted">{label}</span>
     </div>
   )
+}
+
+// Her yeni alıştırma sayfanın en üstünden açılır
+function ScrollTop() {
+  useEffect(() => { window.scrollTo(0, 0) }, [])
+  return null
 }
