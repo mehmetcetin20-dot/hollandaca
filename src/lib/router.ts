@@ -12,6 +12,10 @@ export type Route =
   | { name: 'listen' }
   | { name: 'speak' }
   | { name: 'item'; id: string }
+  /** Sözlükte bir kapıdan girilen liste (harf, tür, durum, konu ya da favoriler) */
+  | { name: 'wordlist'; letter?: string; pos?: string; status?: string; cat?: string; fav?: boolean }
+  /** Pratik › Mini dersler listesi */
+  | { name: 'lessons' }
 
 let stack: Route[] = [{ name: 'tabs', tab: 'home' }]
 let ignorePops = 0

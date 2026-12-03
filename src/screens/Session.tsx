@@ -8,7 +8,7 @@ import { minimalPairs } from '../data/lessons'
 import {
   Build, Cloze, DeHet, LearnCard, LessonView, Listen, MC, Match, Pair, Speak, TypeAnswer, type Answer,
 } from '../components/Exercises'
-import { AudioButton, Button, IconBadge, Progress, Ring, cx, type Tone } from '../components/ui'
+import { Art, AudioButton, Button, IconBadge, Progress, cx, type Tone } from '../components/ui'
 import { haptic, play, sfx, stopAudio } from '../lib/audio'
 import {
   daySession, examSession, exItems, pairsSession, reviewSession, scored, exerciseFor, type Ex,
@@ -97,9 +97,9 @@ export default function Session({ route }: { route: Extract<Route, { name: 'sess
   if (!run) {
     return (
       <div className="pt-safe mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center p-6 text-center">
-        <div className="text-6xl">🎉</div>
-        <h1 className="font-display mt-4 text-[28px] font-semibold">Şu an yapılacak bir şey yok</h1>
-        <p className="mt-2 text-slate-500">Tekrar edilecek kelimen kalmadı ya da henüz yeterli kelime öğrenmedin.</p>
+        <Art name="degirmen" alt="Yel değirmeni" className="h-40 w-40" />
+        <h1 className="mt-4 text-[28px] font-black leading-tight">Şu an yapılacak bir şey yok</h1>
+        <p className="mt-2 font-bold text-muted">Tekrar edilecek kelimen kalmadı ya da henüz yeterli kelime öğrenmedin.</p>
         <Button className="mt-8 w-full" onClick={() => goTab('home')}>Ana sayfa</Button>
       </div>
     )
@@ -145,7 +145,7 @@ export default function Session({ route }: { route: Extract<Route, { name: 'sess
     setRun({ ...r })
     setFinished(true)
     sfx.done()
-    if (pct >= 80) confetti({ particleCount: 120, spread: 75, origin: { y: 0.7 }, colors: ['#2a4bd1', '#5f86f7', '#f59e0b', '#10b981', '#ffffff'] })
+    if (pct >= 80) confetti({ particleCount: 120, spread: 75, origin: { y: 0.7 }, colors: ['#1e4fd8', '#9db6f7', '#ff7a1a', '#ffffff'] })
   }
 
   const next = () => {
@@ -209,22 +209,20 @@ export default function Session({ route }: { route: Extract<Route, { name: 'sess
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
-      <header className="pt-safe sticky top-0 z-20 bg-cream/[0.97] px-4 pb-3 dark:bg-night/[0.97]">
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <button aria-label="Kapat" onClick={() => setConfirmQuit(true)} className="tap grid h-11 w-11 place-items-center rounded-full bg-white text-slate-700 shadow-[0_8px_20px_-12px_rgba(33,76,169,0.55)] ring-1 ring-delft-900/[0.05] dark:bg-night-2 dark:text-slate-200 dark:ring-white/10">
-            <X size={22} strokeWidth={2.4} />
+      <header className="pt-safe sticky top-0 z-20 bg-white/[0.97] px-4 pb-3 dark:bg-night/[0.97]">
+        <div className="flex items-center gap-3 pt-1">
+          <button aria-label="Kapat" onClick={() => setConfirmQuit(true)} className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-ink shadow-[inset_0_0_0_1.5px_var(--color-line)] dark:bg-night-2 dark:text-slate-200 dark:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.1)]">
+            <X size={20} strokeWidth={2.8} />
           </button>
-          <span className="flex items-center gap-1.5 rounded-full bg-white py-2 pl-3 pr-3.5 text-[15px] font-bold text-slate-700 shadow-[0_8px_20px_-12px_rgba(33,76,169,0.55)] ring-1 ring-delft-900/[0.05] dark:bg-night-2 dark:text-slate-100 dark:ring-white/10">
-            <Sparkles size={16} className="text-amber-500" /> {run.xp} XP
+          <Progress value={progress} tone="orange" className="flex-1" />
+          <span className="text-[15px] font-black tabular-nums">{Math.min(run.idx + 1, total)}/{total}</span>
+          <span className="flex items-center gap-1 text-[14px] font-black text-tangerine-ink dark:text-orange-300">
+            <Sparkles size={15} strokeWidth={2.6} /> {run.xp}
           </span>
-        </div>
-        <div className="mt-3 flex items-center gap-3">
-          <Progress value={progress} className="h-2.5 flex-1" />
-          <span className="text-[14px] font-bold tabular-nums text-slate-700 dark:text-slate-200">{Math.min(run.idx + 1, total)} / {total}</span>
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col px-5 pb-40 pt-3" key={ex.key}>
+      <main className={cx('flex flex-1 flex-col px-4 pt-3', ex.type === 'lesson' ? 'pb-0' : 'pb-40')} key={ex.key}>
         {ex.type === 'lesson' && <LessonView id={ex.lessonId} onNext={next} />}
         {ex.type === 'learn' && <LearnCard ex={ex} {...props} />}
         {ex.type === 'mc' && <MC ex={ex} {...props} />}
@@ -241,10 +239,10 @@ export default function Session({ route }: { route: Extract<Route, { name: 'sess
       {answer && <Feedback ex={ex} answer={answer} onNext={next} />}
 
       {confirmQuit && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-4 sm:items-center" onClick={() => setConfirmQuit(false)}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-4 sm:items-center" onClick={() => setConfirmQuit(false)}>
           <div className="animate-rise pb-safe w-full max-w-md rounded-[28px] bg-white p-6 dark:bg-night-2" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-display text-[24px] font-semibold leading-tight">Dersi şimdi bırakmak mı istiyorsun?</h3>
-            <p className="mt-2 text-slate-500">İlerlemen kaydedildi. Ana sayfadan kaldığın yerden devam edebilirsin.</p>
+            <h3 className="text-[24px] font-black leading-tight">Dersi şimdi bırakmak mı istiyorsun?</h3>
+            <p className="mt-2 font-bold text-muted">İlerlemen kaydedildi. Ana sayfadan kaldığın yerden devam edebilirsin.</p>
             <div className="mt-6 grid gap-2.5">
               <Button onClick={() => setConfirmQuit(false)}>Devam et</Button>
               <Button variant="secondary" onClick={() => goTab('home')}>Sonra devam ederim</Button>
@@ -275,27 +273,27 @@ function Feedback({ ex, answer, onNext }: { ex: Ex; answer: Answer; onNext: () =
     sub = item.tr
   }
   return (
-    <div className="animate-rise pb-safe fixed inset-x-0 bottom-0 z-30 rounded-t-[30px] bg-white shadow-[0_-16px_40px_-18px_rgba(33,76,169,0.45)] ring-1 ring-delft-900/[0.05] dark:bg-night-2 dark:ring-white/10">
+    <div className="animate-rise pb-safe fixed inset-x-0 bottom-0 z-30 rounded-t-[28px] bg-white shadow-[0_-1.5px_0_var(--color-line)] dark:bg-night-2 dark:shadow-[0_-1px_0_rgb(255_255_255/0.1)]">
       <div className="mx-auto max-w-xl px-5 pb-3 pt-4">
-        <div className={cx('flex items-start gap-3.5 rounded-[22px] p-4 ring-1', ok ? 'bg-emerald-50 ring-emerald-100 dark:bg-emerald-500/10 dark:ring-emerald-400/20' : 'bg-rose-50 ring-rose-100 dark:bg-rose-500/10 dark:ring-rose-400/20')}>
-          <div className={cx('animate-pop grid h-12 w-12 shrink-0 place-items-center rounded-full text-white shadow-[0_8px_16px_-8px_rgba(15,23,42,0.5)]', ok ? 'bg-gradient-to-b from-emerald-500 to-emerald-600' : 'bg-gradient-to-b from-rose-500 to-rose-600')}>
+        <div className={cx('flex items-start gap-3.5 rounded-[20px] p-4', ok ? 'bg-emerald-50 dark:bg-emerald-500/10' : 'bg-rose-50 dark:bg-rose-500/10')}>
+          <div className={cx('animate-pop grid h-12 w-12 shrink-0 place-items-center rounded-full text-white', ok ? 'bg-emerald-500' : 'bg-rose-500')}>
             {ok ? <Check size={26} strokeWidth={3} /> : <X size={26} strokeWidth={3} />}
           </div>
           <div className="min-w-0 flex-1">
-            <p className={cx('font-display text-[24px] font-semibold leading-tight', ok ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200')}>
+            <p className={cx('text-[24px] font-black leading-tight', ok ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200')}>
               {ok ? (answer.hard ? 'Neredeyse!' : pickPraise()) : 'Doğru cevap:'}
             </p>
             {correctText && (
               <div className="mt-1 flex items-center gap-2">
-                <p className={cx('text-[17px] font-semibold', ok ? 'text-emerald-900 dark:text-emerald-100' : 'text-rose-900 dark:text-rose-100')}>{correctText}</p>
+                <p className={cx('text-[17px] font-black', ok ? 'text-emerald-900 dark:text-emerald-100' : 'text-rose-900 dark:text-rose-100')}>{correctText}</p>
                 {item && <AudioButton text={item.nl} opts={{ kind: item.kind }} size="sm" />}
               </div>
             )}
-            {sub && <p className={cx('mt-0.5 text-[15px]', ok ? 'text-emerald-800/80 dark:text-emerald-200/70' : 'text-rose-800/80 dark:text-rose-200/70')}>{sub}</p>}
+            {sub && <p className={cx('mt-0.5 text-[15px] font-bold', ok ? 'text-emerald-800/80 dark:text-emerald-200/70' : 'text-rose-800/80 dark:text-rose-200/70')}>{sub}</p>}
             {!ok && item?.kind === 'word' && ex.type === 'dehet' && <p className="mt-1 text-[14px] text-rose-800/80 dark:text-rose-200/70">İpucu: "{withArt(item)}" diye birlikte ezberle.</p>}
           </div>
         </div>
-        <button ref={ref} onClick={onNext} className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-[20px] bg-gradient-to-b from-delft-600 to-delft-700 text-[17px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_12px_26px_-12px_rgba(33,76,169,0.9)] transition-all duration-100 active:scale-[0.98] dark:from-delft-500 dark:to-delft-600">
+        <button ref={ref} onClick={onNext} className={cx('mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-full text-[18px] font-black text-white transition-all duration-100 active:translate-y-[3px] active:shadow-none', ok ? 'bg-emerald-500 shadow-[0_4px_0_#047857]' : 'bg-rose-500 shadow-[0_4px_0_#be123c]')}>
           Devam <ArrowRight size={19} strokeWidth={2.5} />
         </button>
       </div>
@@ -317,51 +315,44 @@ function Result({ run, onRestart }: { run: Run; onRestart: () => void }) {
       run.mode === 'exam' ? (passed ? 'Denemeyi geçtin!' : 'Deneme bitti') :
         run.mode === 'pairs' ? 'Kulağın gelişiyor!' : 'Tekrar tamamlandı!'
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-5 pb-8">
-      {/* Üstte değirmen fotoğrafı, zemine karışarak */}
-      <div className="pointer-events-none relative -mx-5 h-60" aria-hidden="true" style={{ maskImage: 'linear-gradient(to bottom, #000 45%, transparent 100%)', WebkitMaskImage: 'linear-gradient(to bottom, #000 45%, transparent 100%)' }}>
-        <img src={`${import.meta.env.BASE_URL}img/hero-home.webp`} alt="" className="h-full w-full object-cover object-[center_55%]" />
-      </div>
-      <div className="animate-rise relative -mt-32 flex flex-col items-center text-center">
-        <div className="relative">
-          <div className={cx('absolute inset-0 -z-10 scale-125 rounded-full blur-2xl', passed ? 'bg-emerald-400/30' : 'bg-amber-400/30')} />
-          <div className="rounded-full bg-white p-3 shadow-[0_18px_40px_-18px_rgba(29,45,104,0.5)] ring-1 ring-slate-900/[0.06] dark:bg-night-2 dark:ring-white/10">
-            <Ring value={pct / 100} size={148} stroke={12} color={passed ? 'stroke-emerald-500' : 'stroke-amber-500'}>
-              <div>
-                <div className="font-display text-[44px] font-semibold leading-none">%{pct}</div>
-                <div className="mt-1 text-[13px] text-slate-500">doğruluk</div>
-              </div>
-            </Ring>
-          </div>
-        </div>
-        <h1 className="font-display mt-6 text-[34px] font-semibold leading-tight">{headline}</h1>
-        <p className="mt-2 text-slate-500 dark:text-slate-400">
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 pb-8">
+      {/* Üstte mavi riso bant + gün çizimi */}
+      <div className="riso relative -mx-4 flex flex-col items-center px-5 pb-10 text-center" style={{ paddingTop: 'calc(max(env(safe-area-inset-top), 0.75rem) + 0.75rem)' }}>
+        <span className="grid h-44 w-44 place-items-center rounded-full bg-white shadow-[0_0_0_14px_var(--color-cobalt-soft)] short:h-36 short:w-36">
+          <Art name={passed ? 'bisiklet' : 'degirmen'} alt="" className="h-36 w-36 short:h-28 short:w-28" />
+        </span>
+        <h1 className="animate-rise mt-7 text-[32px] font-black leading-tight">{headline}</h1>
+        <p className="mt-2 max-w-[32ch] text-[15px] font-bold text-[#d6e2ff]">
           {passed ? 'Harika gidiyorsun. Beynin bu kelimeleri tam unutacağı zaman tekrar göreceksin.' : run.mode === 'day' ? 'Günü tamamlamak için %80 gerekiyor. Bir tur daha yaparsan çok daha kalıcı olur!' : 'Yanlışlar tekrar listene eklendi. Yakında yine karşına çıkacaklar.'}
         </p>
+        <svg viewBox="0 0 390 24" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-px h-6 w-full">
+          <path d="M0 12Q24.4 0 48.75 12T97.5 12T146.25 12T195 12T243.75 12T292.5 12T341.25 12T390 12V24H0Z" className="fill-white dark:fill-night" />
+        </svg>
       </div>
-      <div className="mt-8 grid grid-cols-3 gap-3">
-        <Stat icon={<Sparkles size={18} />} value={`+${run.xp}`} label="XP" tone="amber" />
-        <Stat icon={<Flame size={18} />} value={String(streak)} label="gün seri" tone="rose" />
-        <Stat icon={<Trophy size={18} />} value={run.mode === 'day' ? String(run.newIds.length) : `${minutes} dk`} label={run.mode === 'day' ? 'yeni öğe' : 'süre'} tone="delft" />
+      <div className="-mt-2 grid grid-cols-3 gap-3">
+        <Stat icon={<Trophy size={18} />} value={`%${pct}`} label="doğruluk" tone={passed ? 'blue' : 'orange'} />
+        <Stat icon={<Sparkles size={18} />} value={`+${run.xp}`} label="XP" tone="orange" />
+        <Stat icon={<Flame size={18} />} value={run.mode === 'day' ? String(run.newIds.length) : String(streak)} label={run.mode === 'day' ? 'yeni öğe' : 'gün seri'} tone="blue" />
       </div>
+      <p className="mt-3 text-center text-[13px] font-bold text-slate-400">{minutes} dk · {streak} gün seri</p>
       {wrong.length > 0 && (
-        <div className="mt-8">
-          <h2 className="mb-3 px-1 text-[19px] font-bold">Tekrar edilecekler</h2>
-          <div className="card divide-y divide-slate-900/5 dark:divide-white/5">
+        <div className="mt-6">
+          <h2 className="mb-2 px-1 text-[19px] font-black">Tekrar edilecekler</h2>
+          <div className="divide-y-[1.5px] divide-line dark:divide-white/10">
             {wrong.map((it) => (
-              <div key={it.id} className="flex items-center gap-3 p-3.5">
-                <AudioButton text={it.nl} opts={{ kind: it.kind }} size="sm" />
-                <div className="min-w-0">
-                  <p className="truncate font-semibold">{it.kind === 'word' ? withArt(it) : it.nl}</p>
-                  <p className="truncate text-[14px] text-slate-500">{it.tr}</p>
+              <div key={it.id} className="flex items-center gap-3 px-1 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-black">{it.kind === 'word' ? withArt(it) : it.nl}</p>
+                  <p className="truncate text-[14px] font-bold text-muted">{it.tr}</p>
                 </div>
+                <AudioButton text={it.nl} opts={{ kind: it.kind }} size="sm" />
               </div>
             ))}
           </div>
         </div>
       )}
-      <div className="mt-auto grid gap-2.5 pt-8">
-        <Button onClick={() => goTab('home')}>Devam <ArrowRight size={19} strokeWidth={2.5} /></Button>
+      <div className="mt-auto grid gap-3 pt-8">
+        <Button onClick={() => goTab('home')}>Devam <ArrowRight size={19} strokeWidth={2.8} /></Button>
         {(run.mode === 'day' || run.mode === 'pairs') && (
           <Button variant="secondary" onClick={onRestart}>{run.mode === 'day' ? 'Günü tekrar çöz' : 'Bir tur daha'}</Button>
         )}
@@ -372,10 +363,10 @@ function Result({ run, onRestart }: { run: Run; onRestart: () => void }) {
 
 function Stat({ icon, value, label, tone }: { icon: React.ReactNode; value: string; label: string; tone: Tone }) {
   return (
-    <div className="card flex flex-col items-center p-4">
+    <div className="card flex flex-col items-center p-3.5">
       <IconBadge tone={tone} className="h-9 w-9 rounded-xl">{icon}</IconBadge>
-      <span className="mt-2 text-2xl font-bold">{value}</span>
-      <span className="text-[12px] text-slate-500">{label}</span>
+      <span className="mt-2 text-[24px] font-black leading-none">{value}</span>
+      <span className="mt-1 text-[12px] font-bold text-muted">{label}</span>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUpRight, ChevronLeft, Turtle, Volume2 } from 'lucide-react'
+import { ChevronLeft, Turtle, Volume2 } from 'lucide-react'
 import { play, type PlayOpts } from '../lib/audio'
 import { back } from '../lib/router'
 
@@ -12,22 +12,29 @@ export function cx(...c: (string | false | null | undefined)[]) {
 export function fit(text: string, big: 'xl' | 'lg' = 'lg') {
   const n = text.length
   if (big === 'xl') return n <= 7 ? 'text-5xl' : n <= 11 ? 'text-4xl' : n <= 15 ? 'text-3xl' : 'text-2xl'
-  return n <= 9 ? 'text-4xl' : n <= 13 ? 'text-3xl' : 'text-2xl'
+  return n <= 9 ? 'text-[44px]' : n <= 13 ? 'text-4xl' : 'text-3xl'
 }
 
-type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'success' | 'danger'
+/** Riso çizimi (public/img/r-*.webp, şeffaf zemin) */
+export const artSrc = (name: string) => `${import.meta.env.BASE_URL}img/r-${name}.webp`
+export function Art({ name, alt = '', className, style }: { name: string; alt?: string; className?: string; style?: React.CSSProperties }) {
+  return <img src={artSrc(name)} alt={alt} draggable={false} decoding="async" className={cx('select-none object-contain', className)} style={style} />
+}
+
+type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'success' | 'danger' | 'orange'
 export function Button({
   children, onClick, variant = 'primary', className, disabled, size = 'lg', type = 'button',
 }: {
   children: ReactNode; onClick?: () => void; variant?: BtnVariant; className?: string; disabled?: boolean; size?: 'md' | 'lg'; type?: 'button' | 'submit'
 }) {
-  // Yumuşak gölgeli, dolgun butonlar; basınca hafifçe küçülür
+  // Düz renk, altta koyu düz gölge: basınca aşağı iner
   const v: Record<BtnVariant, string> = {
-    primary: 'bg-gradient-to-b from-[#2b59c3] to-delft-800 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_14px_28px_-14px_rgba(28,61,136,0.95)] dark:from-delft-500 dark:to-delft-700',
-    secondary: 'bg-white text-slate-800 ring-1 ring-delft-900/[0.07] shadow-[0_8px_22px_-14px_rgba(33,76,169,0.35)] hover:bg-delft-50/50 dark:bg-night-3 dark:text-slate-100 dark:ring-white/10 dark:shadow-none',
-    ghost: 'text-slate-600 hover:bg-slate-900/5 dark:text-slate-300 dark:hover:bg-white/5',
-    success: 'bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_12px_26px_-12px_rgba(5,150,105,0.9)]',
-    danger: 'bg-gradient-to-b from-rose-500 to-rose-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_12px_26px_-12px_rgba(225,29,72,0.9)]',
+    primary: 'bg-cobalt text-white shadow-[0_4px_0_var(--color-cobalt-dark)]',
+    orange: 'bg-tangerine text-white shadow-[0_4px_0_#d45f0a]',
+    secondary: 'bg-white text-ink shadow-[inset_0_0_0_1.5px_var(--color-line),0_4px_0_var(--color-line)] dark:bg-night-2 dark:text-slate-100 dark:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.1),0_4px_0_rgb(0_0_0/0.35)]',
+    ghost: 'text-muted hover:bg-mist dark:text-slate-300 dark:hover:bg-white/5',
+    success: 'bg-emerald-500 text-white shadow-[0_4px_0_#047857]',
+    danger: 'bg-rose-500 text-white shadow-[0_4px_0_#be123c]',
   }
   return (
     <button
@@ -35,8 +42,8 @@ export function Button({
       disabled={disabled}
       onClick={onClick}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-full font-semibold tracking-[-0.01em] transition-all duration-100 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40',
-        size === 'lg' ? 'h-14 px-6 text-[17px]' : 'h-11 px-4 text-[15px]',
+        'inline-flex items-center justify-center gap-2 rounded-full font-black transition-all duration-100 active:translate-y-[3px] active:shadow-none disabled:pointer-events-none disabled:opacity-40',
+        size === 'lg' ? 'h-14 px-6 text-[18px]' : 'h-11 px-4 text-[15px]',
         v[variant],
         className,
       )}
@@ -46,7 +53,7 @@ export function Button({
   )
 }
 
-export function AudioButton({ text, opts, size = 'md', autoPlay, className }: { text: string; opts?: PlayOpts; size?: 'sm' | 'md' | 'lg'; autoPlay?: boolean; className?: string }) {
+export function AudioButton({ text, opts, size = 'md', autoPlay, className, onBlue }: { text: string; opts?: PlayOpts; size?: 'sm' | 'md' | 'lg'; autoPlay?: boolean; className?: string; onBlue?: boolean }) {
   const [busy, setBusy] = useState(false)
   const run = (slow = false) => {
     setBusy(true)
@@ -56,8 +63,8 @@ export function AudioButton({ text, opts, size = 'md', autoPlay, className }: { 
     if (autoPlay) run()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, autoPlay])
-  const s = size === 'lg' ? 'h-16 w-16' : size === 'sm' ? 'h-9 w-9' : 'h-12 w-12'
-  const icon = size === 'lg' ? 28 : size === 'sm' ? 16 : 22
+  const s = size === 'lg' ? 'h-20 w-20' : size === 'sm' ? 'h-9 w-9' : 'h-14 w-14'
+  const icon = size === 'lg' ? 34 : size === 'sm' ? 17 : 25
   return (
     <span className={cx('inline-flex items-center gap-2', className)}>
       <button
@@ -66,9 +73,14 @@ export function AudioButton({ text, opts, size = 'md', autoPlay, className }: { 
           e.stopPropagation()
           run()
         }}
-        className={cx('tap relative grid place-items-center rounded-full bg-gradient-to-br from-delft-400 to-delft-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_-6px_rgba(42,75,209,0.9)]', s, busy && 'ring-4 ring-delft-400/30')}
+        className={cx(
+          'tap relative grid shrink-0 place-items-center rounded-full',
+          size === 'sm' ? 'bg-mist text-cobalt dark:bg-white/10 dark:text-delft-300' : onBlue ? 'bg-white text-cobalt' : 'bg-cobalt text-white shadow-[0_4px_0_var(--color-cobalt-dark)]',
+          s,
+          busy && (size === 'sm' ? 'ring-2 ring-cobalt/30' : 'ring-[6px] ring-cobalt/20'),
+        )}
       >
-        <Volume2 size={icon} />
+        <Volume2 size={icon} fill={size === 'sm' ? 'none' : 'currentColor'} strokeWidth={2.4} />
       </button>
       {size !== 'sm' && (
         <button
@@ -77,30 +89,82 @@ export function AudioButton({ text, opts, size = 'md', autoPlay, className }: { 
             e.stopPropagation()
             run(true)
           }}
-          className="tap grid h-10 w-10 place-items-center rounded-full bg-delft-50 text-delft-700 ring-1 ring-delft-200/70 dark:bg-white/5 dark:text-delft-300 dark:ring-white/10"
+          className={cx('tap grid h-10 w-10 place-items-center rounded-full', onBlue ? 'bg-cobalt-soft text-white' : 'bg-mist text-cobalt dark:bg-white/10 dark:text-delft-300')}
         >
-          <Turtle size={18} />
+          <Turtle size={19} strokeWidth={2.4} />
         </button>
       )}
     </span>
   )
 }
 
+/** Geri düğmeli üst çubuk (alt sayfalar) */
 export function TopBar({ title, right, onBack }: { title?: ReactNode; right?: ReactNode; onBack?: () => void }) {
   return (
-    <header className="pt-safe sticky top-0 z-20 bg-cream/[0.97] dark:bg-night/[0.97]">
+    <header className="pt-safe sticky top-0 z-20 bg-white/[0.97] dark:bg-night/[0.97]">
       <div className="mx-auto flex h-14 max-w-xl items-center gap-3 px-4">
-        <button onClick={onBack ?? back} aria-label="Geri" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-slate-700 shadow-[0_8px_20px_-12px_rgba(33,76,169,0.55)] ring-1 ring-delft-900/[0.05] dark:bg-night-2 dark:text-slate-200 dark:ring-white/10">
-          <ChevronLeft size={24} strokeWidth={2.4} />
-        </button>
-        <div className="font-display flex-1 truncate text-[20px] font-semibold">{title}</div>
+        <BackButton onClick={onBack} />
+        <div className="flex-1 truncate text-[20px] font-black">{title}</div>
         {right}
       </div>
     </header>
   )
 }
 
-export function Ring({ value, size = 64, stroke = 7, children, color = 'stroke-delft-600 dark:stroke-delft-400', track = 'stroke-slate-900/8 dark:stroke-white/10' }: { value: number; size?: number; stroke?: number; children?: ReactNode; color?: string; track?: string }) {
+export function BackButton({ onClick, label = 'Geri' }: { onClick?: () => void; label?: string }) {
+  return (
+    <button onClick={onClick ?? back} aria-label={label} className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-ink shadow-[inset_0_0_0_1.5px_var(--color-line)] dark:bg-night-2 dark:text-slate-100 dark:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.1)]">
+      <ChevronLeft size={24} strokeWidth={2.6} />
+    </button>
+  )
+}
+
+/** Kanal suyu gibi dalgalı alt kenar (mavi bandın altına) */
+export function Wave({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 390 24" preserveAspectRatio="none" aria-hidden="true" className={cx('pointer-events-none absolute inset-x-0 -bottom-px h-6 w-full', className)}>
+      <path d="M0 12Q24.4 0 48.75 12T97.5 12T146.25 12T195 12T243.75 12T292.5 12T341.25 12T390 12V24H0Z" className="fill-white dark:fill-night" />
+    </svg>
+  )
+}
+
+/** Sekme sayfalarının mavi başlık bandı: büyük başlık, alt yazı, dalgalı kenar */
+export function BlueHeader({ title, sub, right, children, className }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; children?: ReactNode; className?: string }) {
+  return (
+    <header className={cx('riso relative -mx-4 px-5 pb-10 short:pb-8', className)} style={{ paddingTop: 'calc(max(env(safe-area-inset-top), 0.75rem) + 1.75rem)' }}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-[38px] font-black leading-none short:text-[34px]">{title}</h1>
+          {sub && <p className="mt-2 text-[15px] font-bold text-[#d6e2ff]">{sub}</p>}
+        </div>
+        {right}
+      </div>
+      {children}
+      <Wave />
+    </header>
+  )
+}
+
+/** Kartpostal pulu (turuncu, noktalı çerçeve) */
+export function Stamp({ big, small, className }: { big: ReactNode; small: ReactNode; className?: string }) {
+  return (
+    <div aria-hidden="true" className={cx('stamp flex h-[66px] w-[58px] rotate-[5deg] flex-col items-center justify-center leading-none', className)}>
+      <span className="text-[26px] font-black">{big}</span>
+      <span className="mt-0.5 text-[11px] font-black">{small}</span>
+    </div>
+  )
+}
+
+/** Posta damgası çizgileri */
+export function Postmark({ className }: { className?: string }) {
+  return (
+    <svg width="120" height="40" viewBox="0 0 120 40" aria-hidden="true" className={cx('pointer-events-none opacity-35', className)}>
+      <path d="M2 8c10-6 20 6 30 0s20 6 30 0 20 6 30 0 20 6 26 2M2 20c10-6 20 6 30 0s20 6 30 0 20 6 30 0 20 6 26 2M2 32c10-6 20 6 30 0s20 6 30 0 20 6 30 0 20 6 26 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-cobalt dark:text-delft-300" />
+    </svg>
+  )
+}
+
+export function Ring({ value, size = 64, stroke = 7, children, color = 'stroke-cobalt dark:stroke-delft-300', track = 'stroke-mist-2 dark:stroke-white/10' }: { value: number; size?: number; stroke?: number; children?: ReactNode; color?: string; track?: string }) {
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
   const v = Math.max(0, Math.min(1, value))
@@ -119,108 +183,38 @@ export function Ring({ value, size = 64, stroke = 7, children, color = 'stroke-d
   )
 }
 
-export function Progress({ value, className }: { value: number; className?: string }) {
+export function Progress({ value, className, tone = 'cobalt' }: { value: number; className?: string; tone?: 'cobalt' | 'orange' }) {
   return (
-    <div className={cx('h-3 overflow-hidden rounded-full bg-slate-900/[0.07] dark:bg-white/10', className)}>
+    <div className={cx('h-3 overflow-hidden rounded-full bg-line dark:bg-white/10', className)}>
       <div
-        className="relative h-full rounded-full bg-gradient-to-r from-delft-400 to-delft-600 transition-[width] duration-500 after:absolute after:inset-x-1.5 after:top-[3px] after:h-[3px] after:rounded-full after:bg-white/35 dark:from-delft-400 dark:to-delft-300"
+        className={cx('h-full rounded-full transition-[width] duration-500', tone === 'orange' ? 'bg-tangerine' : 'bg-cobalt dark:bg-delft-400')}
         style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }}
       />
     </div>
   )
 }
 
-/** Sekme sayfalarının başlığı: serif başlık + küçük üst etiket */
-export function PageHeader({ eyebrow, title, sub, right }: { eyebrow?: string; title: ReactNode; sub?: ReactNode; right?: ReactNode }) {
-  return (
-    <header className="flex items-end justify-between gap-3">
-      <div className="min-w-0">
-        {eyebrow && <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-delft-600 dark:text-delft-300">{eyebrow}</p>}
-        <h1 className="font-display mt-1 text-[36px] font-semibold leading-[1.05]">{title}</h1>
-        {sub && <p className="mt-2 text-[15px] text-slate-500 dark:text-slate-400">{sub}</p>}
-      </div>
-      {right}
-    </header>
-  )
+export type Tone = 'blue' | 'orange' | 'green' | 'red'
+const badge: Record<Tone, string> = {
+  blue: 'bg-mist text-cobalt dark:bg-white/10 dark:text-delft-300',
+  orange: 'bg-tangerine-soft text-tangerine-ink dark:bg-tangerine/15 dark:text-orange-300',
+  green: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-300',
+  red: 'bg-rose-50 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300',
 }
-
-/** Yavaşça dönen yel değirmeni (dekoratif) */
-export function Windmill({ className, spin = true }: { className?: string; spin?: boolean }) {
-  const sail = (a: number) => (
-    <g key={a} transform={`rotate(${a} 60 52)`}>
-      <line x1="60" y1="52" x2="60" y2="6" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-      <rect x="61.5" y="8" width="10" height="38" rx="1.5" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M61.5 15.5h10M61.5 23h10M61.5 30.5h10M61.5 38h10M66.5 8v38" stroke="currentColor" strokeWidth="1" />
-    </g>
-  )
-  return (
-    <svg viewBox="0 0 120 140" className={className} aria-hidden="true">
-      <path d="M44 138 L51 60 H69 L76 138 Z" fill="currentColor" fillOpacity="0.9" />
-      <path d="M48 62 Q60 40 72 62 Z" fill="currentColor" />
-      <rect x="55" y="112" width="10" height="26" rx="5" fill="currentColor" fillOpacity="0.35" />
-      <circle cx="60" cy="86" r="4" fill="currentColor" fillOpacity="0.35" />
-      <g className={spin ? 'animate-spin-slow' : undefined} style={{ transformOrigin: '60px 52px', transformBox: 'view-box' }}>
-        {[0, 90, 180, 270].map(sail)}
-      </g>
-      <circle cx="60" cy="52" r="4.5" fill="currentColor" />
-    </svg>
-  )
-}
-
-/** Beyaz kısayol kartı, renkli ikonlu */
-export function ColorTile({ icon, title, sub, tone, onClick, className }: { icon: ReactNode; title: string; sub: string; tone: Tone; onClick: () => void; className?: string }) {
-  return (
-    <button onClick={onClick} className={cx('tap card relative flex min-h-[124px] flex-col items-start p-4 text-left', className)}>
-      <ArrowUpRight size={20} className="absolute right-3.5 top-3.5 text-slate-400" />
-      <IconBadge tone={tone}>{icon}</IconBadge>
-      <p className="mt-auto pt-3 text-[16px] font-bold leading-tight">{title}</p>
-      <p className="text-[13px] text-slate-500 dark:text-slate-400">{sub}</p>
-    </button>
-  )
-}
-
-export type Tone = 'violet' | 'sky' | 'emerald' | 'rose' | 'amber' | 'delft' | 'slate'
-const grads: Record<Tone, string> = {
-  violet: 'bg-gradient-to-br from-violet-500 to-indigo-600',
-  sky: 'bg-gradient-to-br from-sky-400 to-cyan-600',
-  emerald: 'bg-gradient-to-br from-emerald-400 to-teal-600',
-  rose: 'bg-gradient-to-br from-rose-400 to-pink-600',
-  amber: 'bg-gradient-to-br from-amber-400 to-orange-500',
-  delft: 'bg-gradient-to-br from-delft-400 to-delft-700',
-  slate: 'bg-gradient-to-br from-slate-500 to-slate-700',
-}
-const glows: Record<Tone, string> = {
-  violet: 'shadow-[0_14px_28px_-14px_rgba(109,40,217,0.8)]',
-  sky: 'shadow-[0_14px_28px_-14px_rgba(2,132,199,0.8)]',
-  emerald: 'shadow-[0_14px_28px_-14px_rgba(5,150,105,0.8)]',
-  rose: 'shadow-[0_14px_28px_-14px_rgba(225,29,72,0.8)]',
-  amber: 'shadow-[0_14px_28px_-14px_rgba(217,119,6,0.8)]',
-  delft: 'shadow-[0_14px_28px_-14px_rgba(42,75,209,0.8)]',
-  slate: 'shadow-[0_14px_28px_-14px_rgba(15,23,42,0.7)]',
-}
-export const tones = Object.fromEntries((Object.keys(grads) as Tone[]).map((k) => [k, `${grads[k]} ${glows[k]}`])) as Record<Tone, string>
-const pastels: Record<Tone, string> = {
-  violet: 'bg-violet-50 text-violet-600 dark:bg-violet-400/15 dark:text-violet-300',
-  sky: 'bg-sky-50 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300',
-  emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-300',
-  rose: 'bg-rose-50 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300',
-  amber: 'bg-amber-50 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300',
-  delft: 'bg-delft-50 text-delft-600 dark:bg-delft-400/15 dark:text-delft-300',
-  slate: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300',
-}
-/** Liste satırlarındaki küçük ikon kutusu: açık renk zemin, renkli ikon */
-export function IconBadge({ tone, children, className }: { tone: Tone; children: ReactNode; className?: string }) {
-  return <span className={cx('grid h-11 w-11 shrink-0 place-items-center rounded-2xl', pastels[tone], className)}>{children}</span>
+/** Küçük ikon kutusu: açık zemin, renkli ikon */
+export function IconBadge({ tone = 'blue', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
+  return <span className={cx('grid h-11 w-11 shrink-0 place-items-center rounded-2xl', badge[tone], className)}>{children}</span>
 }
 
 export function Chip({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold', className)}>{children}</span>
+  return <span className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold', className)}>{children}</span>
 }
 
-export function ArtBadge({ art }: { art: string }) {
+/** de = mavi, het = turuncu (her yerde aynı) */
+export function ArtBadge({ art, onBlue }: { art: string; onBlue?: boolean }) {
   if (!art) return null
   return (
-    <Chip className={art === 'het' ? 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300' : 'bg-delft-100 text-delft-800 dark:bg-delft-400/15 dark:text-delft-200'}>
+    <Chip className={art === 'het' ? 'bg-tangerine text-white' : onBlue ? 'bg-white text-cobalt' : 'bg-cobalt text-white'}>
       {art}
     </Chip>
   )
@@ -228,11 +222,11 @@ export function ArtBadge({ art }: { art: string }) {
 
 export function Section({ title, sub, children, action }: { title: string; sub?: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="mt-8">
+    <section className="mt-7">
       <div className="mb-3 flex items-end justify-between gap-3 px-1">
         <div className="min-w-0">
-          <h2 className="text-[19px] font-bold leading-tight text-slate-900 dark:text-white">{title}</h2>
-          {sub && <p className="mt-0.5 text-[14px] text-slate-500 dark:text-slate-400">{sub}</p>}
+          <h2 className="text-[19px] font-black leading-tight">{title}</h2>
+          {sub && <p className="mt-0.5 text-[14px] font-bold text-muted">{sub}</p>}
         </div>
         {action}
       </div>
@@ -246,9 +240,9 @@ export function Sheet({ open, onClose, children }: { open: boolean; onClose: () 
   // body'ye taşınır: animasyonlu sayfa kapsayıcısı alt menünün altında kalmasına yol açıyordu
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" onClick={onClose}>
-      <div className="animate-fade absolute inset-0 bg-slate-950/50" />
+      <div className="animate-fade absolute inset-0 bg-ink/50" />
       <div onClick={(e) => e.stopPropagation()} className="animate-rise pb-safe relative max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-[28px] bg-white p-5 sm:rounded-[28px] dark:bg-night-2">
-        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-slate-900/10 dark:bg-white/15" />
+        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line dark:bg-white/15" />
         {children}
       </div>
     </div>,
@@ -259,10 +253,10 @@ export function Sheet({ open, onClose, children }: { open: boolean; onClose: () 
 export function Say({ text }: { text: string }) {
   // Büyük H (boğaz sesi) vurgulanır
   return (
-    <span className="font-mono text-[15px] text-slate-500 dark:text-slate-400">
+    <span className="text-[15px] font-bold text-muted">
       [
       {text.split('').map((ch, i) =>
-        ch === 'H' ? <b key={i} className="text-delft-600 dark:text-delft-300">H</b> : ch,
+        ch === 'H' ? <b key={i} className="text-tangerine-ink dark:text-orange-300">H</b> : ch,
       )}
       ]
     </span>

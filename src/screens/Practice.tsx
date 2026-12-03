@@ -1,72 +1,103 @@
-import { useMemo } from 'react'
-import { Emoji } from '../components/Emoji'
-import { Check, ChevronRight, Ear, GraduationCap, Headphones, Library, Mic, RotateCcw, TriangleAlert } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ChevronRight, Library, Sparkles } from 'lucide-react'
 import { lessons } from '../data/lessons'
-import { ColorTile, IconBadge, PageHeader, Section, cx, type Tone } from '../components/ui'
+import { Art, BlueHeader, IconBadge, Sheet, cx } from '../components/ui'
+import { thisWeek } from '../components/Week'
 import { navigate } from '../lib/router'
 import { difficultIds, dueIds } from '../lib/srs'
 import { useStore } from '../lib/store'
 
+/*
+  Esnek düzen: kartlar ekranın kalan boyunu eşit paylaşır.
+  Uzun telefonda kartlar ve resimler büyür, kısa telefonda küçülür; son kart menünün 16 px üstünde biter.
+*/
 export default function Practice() {
   const s = useStore((x) => x)
   const due = useMemo(() => dueIds().length, [s.cards]) // eslint-disable-line react-hooks/exhaustive-deps
   const hard = useMemo(() => difficultIds().length, [s.cards]) // eslint-disable-line react-hooks/exhaustive-deps
   const known = Object.keys(s.cards).length
+  const week = thisWeek(s.activity).filter((d) => d.done).length
+  const seen = lessons.filter((l) => s.lessonsSeen[l.id]).length
+  const best = s.testScores['genel']
+  const [exam, setExam] = useState(false)
+
   return (
-    <div className="animate-fade">
-      <PageHeader eyebrow="Ek çalışma" title="Pratik" sub="Tekrar, dinleme, konuşma ve denemeler." />
+    <div className="animate-fade flex flex-1 flex-col">
+      <BlueHeader title="Pratik" sub={week ? `Bu hafta ${week} gün pratik yaptın` : 'Tekrar, dinleme, konuşma'} />
 
-      <Section title="Hafıza" sub="Unutmak üzere olduklarını doğru zamanda tekrarla.">
-        <div className="grid grid-cols-2 gap-3">
-          <ColorTile tone="delft" icon={<RotateCcw size={22} />} title="Aralıklı tekrar" sub={due ? `${due} öğe hazır` : 'Şu an tekrar yok'} onClick={() => navigate({ name: 'session', mode: 'review' })} />
-          <ColorTile tone="rose" icon={<TriangleAlert size={22} />} title="Zor kelimelerim" sub={hard ? `${hard} kelime` : 'Yanlışların burada'} onClick={() => navigate({ name: 'session', mode: 'difficult' })} />
-        </div>
-      </Section>
+      <div className="relative -mt-3 flex flex-1 flex-col gap-3">
+        {/* Öne çıkan: dinleme modu */}
+        <button
+          onClick={() => navigate({ name: 'listen' })}
+          className="tap card flex min-h-[100px] items-center overflow-hidden pl-[18px] pr-1.5 text-left"
+          style={{ flex: '1 1 0', maxHeight: 150 }}
+        >
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[20px] font-black leading-tight">Dinleme modu</span>
+            <span className="mt-0.5 text-[14px] font-bold text-muted">Yürürken, otobüste</span>
+            <span className="mt-2 self-start rounded-full bg-cobalt px-3.5 py-1.5 text-[14px] font-black text-white">Başlat</span>
+          </span>
+          <Art name="dinleme" alt="Bankta kulaklık" className="aspect-square h-full max-h-[150px] w-auto" />
+        </button>
 
-      <Section title="Telaffuz ve dinleme" sub="Kulağını ve ağzını Hollandacaya alıştır.">
-        <div className="card divide-y divide-slate-900/5 dark:divide-white/5">
-          <Row icon={<Ear size={20} />} tone="sky" title="Ses ayırt et" sub="huis/hoes, goud/koud: 3 farklı sesle (HVPT)" onClick={() => navigate({ name: 'session', mode: 'pairs' })} />
-          <Row icon={<Mic size={20} />} tone="emerald" title="Konuşma (gölgeleme)" sub="Dinle → kaydet → karşılaştır" onClick={() => navigate({ name: 'speak' })} />
-          <Row icon={<Headphones size={20} />} tone="violet" title="Dinleme modu" sub="Yürürken, otobüste: eller serbest" onClick={() => navigate({ name: 'listen' })} />
+        <div className="grid grid-cols-2 grid-rows-3 gap-3" style={{ flex: '3.4 1 0', minHeight: 3 * 108 + 24, maxHeight: 3 * 150 + 24 }}>
+          <Tile art="tekrar" alt="Kum saati ve kartlar" title="Aralıklı tekrar" sub={due ? 'hazır öğe' : 'Şu an tekrar yok'} badge={due || undefined} onClick={() => navigate({ name: 'session', mode: 'review' })} />
+          <Tile art="zor" alt="Bayraklı taşlar" title="Zor kelimeler" sub={hard ? `${hard} kelime` : 'Yanlışların burada'} onClick={() => navigate({ name: 'session', mode: 'difficult' })} />
+          <Tile art="ses" alt="İki kanal evi" title="Ses ayırt et" sub="huis / hoes" onClick={() => navigate({ name: 'session', mode: 'pairs' })} />
+          <Tile art="konusma" alt="Kafe masası" title="Konuşma" sub="Dinle, kaydet" onClick={() => navigate({ name: 'speak' })} />
+          <Tile art="deneme" alt="Sınav kâğıdı" title="Deneme" sub={best !== undefined ? `En iyi %${best}` : 'Seviyeni ölç'} onClick={() => setExam(true)} />
+          <Tile art="ders" alt="Laleli kitap" title="Mini dersler" sub={`${seen} / ${lessons.length} okundu`} onClick={() => navigate({ name: 'lessons' })} />
         </div>
-      </Section>
+      </div>
 
-      <Section title="Denemeler" sub="Nerede olduğunu gör, eksiklerini bul.">
-        <div className="card divide-y divide-slate-900/5 dark:divide-white/5">
-          <Row icon={<GraduationCap size={20} />} tone="amber" title="Öğrendiklerimden deneme" sub={known >= 4 ? `30 soru · ${known} öğe içinden${s.testScores['genel'] !== undefined ? ` · en iyi %${s.testScores['genel']}` : ''}` : 'Önce birkaç ders tamamla'} onClick={() => navigate({ name: 'session', mode: 'exam' })} />
-          <Row icon={<Library size={20} />} tone="slate" title="Tüm içerikten deneme" sub="500 kelime + 100 cümle: seviyeni ölç" onClick={() => navigate({ name: 'session', mode: 'exam', all: true })} />
+      <Sheet open={exam} onClose={() => setExam(false)}>
+        <h2 className="text-[26px] font-black leading-tight">Deneme sınavı</h2>
+        <p className="mt-1 text-[15px] font-bold text-muted">Nerede olduğunu gör, eksiklerini bul.</p>
+        <div className="mt-5 grid gap-3">
+          <ExamRow
+            icon={<Sparkles size={22} />}
+            title="Öğrendiklerimden"
+            sub={known >= 4 ? `30 soru · ${known} öğe içinden${best !== undefined ? ` · en iyi %${best}` : ''}` : 'Önce birkaç ders tamamla'}
+            disabled={known < 4}
+            onClick={() => { setExam(false); navigate({ name: 'session', mode: 'exam' }) }}
+          />
+          <ExamRow
+            icon={<Library size={22} />}
+            title="Tüm içerikten"
+            sub="500 kelime + 100 cümle: seviyeni ölç"
+            onClick={() => { setExam(false); navigate({ name: 'session', mode: 'exam', all: true }) }}
+          />
         </div>
-      </Section>
-
-      <Section title="Mini dersler" sub="Kısa telaffuz ve gramer notları.">
-        <div className="grid grid-cols-2 gap-3">
-          {lessons.map((l) => {
-            const seen = !!s.lessonsSeen[l.id]
-            const pron = l.kind === 'telaffuz'
-            return (
-              <button key={l.id} onClick={() => navigate({ name: 'lesson', id: l.id })} className="tap card relative flex flex-col items-start p-4 text-left">
-                <span className={cx('grid h-12 w-12 place-items-center rounded-2xl text-[26px] ring-1', pron ? 'bg-sky-50 ring-sky-100 dark:bg-sky-400/10 dark:ring-sky-400/15' : 'bg-amber-50 ring-amber-100 dark:bg-amber-400/10 dark:ring-amber-400/15')}><Emoji e={l.emoji} /></span>
-                {seen && <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-emerald-500 text-white"><Check size={14} strokeWidth={3} /></span>}
-                <p className="mt-3 text-[15px] font-semibold leading-snug">{l.title}</p>
-                <p className={cx('mt-1 text-[12px] font-bold uppercase tracking-wider', pron ? 'text-sky-600 dark:text-sky-300' : 'text-amber-600 dark:text-amber-300')}>{pron ? 'Telaffuz' : 'Gramer'}</p>
-              </button>
-            )
-          })}
-        </div>
-      </Section>
+      </Sheet>
     </div>
   )
 }
 
-function Row({ icon, tone, title, sub, onClick }: { icon: React.ReactNode; tone: Tone; title: string; sub: string; onClick: () => void }) {
+function Tile({ art, alt, title, sub, badge, onClick }: { art: string; alt: string; title: string; sub: string; badge?: number; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="tap flex w-full items-center gap-3.5 p-4 text-left">
-      <IconBadge tone={tone}>{icon}</IconBadge>
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold">{title}</p>
-        <p className="truncate text-[14px] text-slate-500 dark:text-slate-400">{sub}</p>
-      </div>
-      <ChevronRight size={18} className="text-slate-400" />
+    <button onClick={onClick} className="tap card relative flex min-h-0 flex-col items-start overflow-hidden px-3.5 pb-2.5 pt-2 text-left">
+      {/* Resim kartın boyuna göre büyür/küçülür */}
+      <span className="-ml-2 flex min-h-0 w-full flex-1">
+        <Art name={art} alt={alt} className="h-full max-h-[88px] w-auto object-left" />
+      </span>
+      {badge !== undefined && (
+        <span className="absolute right-3 top-3 rounded-[10px] bg-tangerine px-2 py-0.5 text-[13px] font-black text-white">{badge}</span>
+      )}
+      <span className="mt-1 block text-[16px] font-black leading-tight short:text-[15px]">{title}</span>
+      <span className="block truncate text-[13px] font-bold text-muted">{sub}</span>
+    </button>
+  )
+}
+
+function ExamRow({ icon, title, sub, onClick, disabled }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button onClick={onClick} disabled={disabled} className={cx('tap card flex w-full items-center gap-3.5 p-4 text-left', disabled && 'opacity-50')}>
+      <IconBadge>{icon}</IconBadge>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-black">{title}</span>
+        <span className="block text-[14px] font-bold text-muted">{sub}</span>
+      </span>
+      <ChevronRight size={20} className="text-slate-400" />
     </button>
   )
 }

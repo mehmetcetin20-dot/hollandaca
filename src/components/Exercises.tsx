@@ -41,14 +41,14 @@ function Prompt({ label, children }: { label: string; children: React.ReactNode 
 /** Alıştırmanın üstündeki küçük renkli etiket */
 function Eyebrow({ children, tone = 'delft' }: { children: React.ReactNode; tone?: 'delft' | 'amber' }) {
   return (
-    <p className={cx('mb-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-bold', tone === 'delft' ? 'bg-delft-100 text-delft-700 dark:bg-delft-400/15 dark:text-delft-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200')}>
+    <p className={cx('mb-4 inline-flex items-center gap-1.5 rounded-xl px-3 py-1 text-[13px] font-black', tone === 'delft' ? 'bg-mist text-cobalt dark:bg-white/10 dark:text-delft-200' : 'bg-tangerine text-white')}>
       {children}
     </p>
   )
 }
 
 /** Beyaz, yumuşak gölgeli basılabilir kutu (seçenekler, eşleştirme, kelime parçaları) */
-const pressable = 'bg-white ring-1 ring-delft-900/[0.06] shadow-[0_10px_22px_-16px_rgba(33,76,169,0.55)] active:scale-[0.98] dark:bg-night-2 dark:ring-white/10 dark:shadow-none'
+const pressable = 'bg-white shadow-[inset_0_0_0_1.5px_var(--color-line),0_4px_0_var(--color-line)] active:translate-y-[2px] dark:bg-night-2 dark:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.1),0_4px_0_rgb(0_0_0/0.35)]'
 
 function Option({ children, state, onClick, disabled }: { children: React.ReactNode; state?: 'right' | 'wrong' | 'dim'; onClick: () => void; disabled?: boolean }) {
   return (
@@ -56,15 +56,15 @@ function Option({ children, state, onClick, disabled }: { children: React.ReactN
       disabled={disabled}
       onClick={onClick}
       className={cx(
-        'flex w-full items-center gap-3 rounded-[20px] px-4 py-4 text-left text-[17px] font-semibold transition-all duration-100',
-        !state && cx(pressable, 'hover:ring-delft-300'),
-        state === 'right' && 'animate-pop bg-gradient-to-b from-delft-500 to-delft-700 text-white shadow-[0_12px_24px_-12px_rgba(33,76,169,0.9)]',
+        'flex w-full items-center gap-3 rounded-[18px] px-4 py-4 text-left text-[17px] font-extrabold transition-all duration-100',
+        !state && pressable,
+        state === 'right' && 'animate-pop bg-emerald-500 text-white shadow-[0_4px_0_#047857]',
         state === 'wrong' && 'animate-shake bg-rose-50 text-rose-900 ring-2 ring-rose-500 dark:bg-rose-500/15 dark:text-rose-100',
-        state === 'dim' && 'bg-white opacity-45 ring-1 ring-slate-900/5 dark:bg-night-2',
+        state === 'dim' && 'bg-white opacity-45 shadow-[inset_0_0_0_1.5px_var(--color-line)] dark:bg-night-2',
       )}
     >
       <span className="min-w-0 flex-1">{children}</span>
-      {state === 'right' && <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-delft-700"><Check size={15} strokeWidth={3.2} /></span>}
+      {state === 'right' && <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-emerald-600"><Check size={15} strokeWidth={3.2} /></span>}
       {state === 'wrong' && <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-rose-500 text-white"><X size={15} strokeWidth={3} /></span>}
     </button>
   )
@@ -88,12 +88,12 @@ export function LearnCard({ ex, onNext }: ExProps & { ex: Extract<Ex, { type: 'l
   const autoplay = useStore((s) => s.settings.autoplay)
   return (
     <div className="animate-rise flex flex-1 flex-col">
-      <div><Eyebrow tone="amber">✨ {it.kind === 'word' ? 'Yeni kelime' : 'Yeni cümle'}</Eyebrow></div>
+      <div><Eyebrow tone="amber">{it.kind === 'word' ? 'Yeni kelime' : 'Yeni cümle'}</Eyebrow></div>
       {it.kind === 'word' ? <WordCard w={it} autoplay={autoplay} /> : <SentenceCard s={it} autoplay={autoplay} />}
       <NoteEditor id={it.id} />
       {/* Devam butonu ekranın altında sabit (animasyonlu kapsayıcı fixed'i bozmasın diye body'ye) */}
       {createPortal(
-        <div className="pb-safe fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-cream via-cream/95 to-transparent pt-8 dark:from-night dark:via-night/95">
+        <div className="pb-safe fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-white via-white/95 to-transparent pt-8 dark:from-night dark:via-night/95">
           <div className="mx-auto max-w-xl px-5 pb-3">
             <Button className="w-full" onClick={onNext}>Anladım, devam <ArrowRight size={19} strokeWidth={2.5} /></Button>
           </div>
@@ -106,37 +106,40 @@ export function LearnCard({ ex, onNext }: ExProps & { ex: Extract<Ex, { type: 'l
 
 export function WordCard({ w, autoplay }: { w: Extract<Item, { kind: 'word' }>; autoplay?: boolean }) {
   return (
-    <div className="card relative overflow-hidden p-3">
-      {/* Üstte iç boşluklu görsel alanı */}
-      <div className="relative grid h-40 place-items-center overflow-hidden rounded-[22px] bg-gradient-to-br from-delft-50 via-white to-delft-100 ring-1 ring-delft-100 dark:from-white/10 dark:via-white/5 dark:to-white/[0.02] dark:ring-white/10">
-        <div className="tiles-delft pointer-events-none absolute inset-0 opacity-[0.06] dark:opacity-[0.1]" />
-        <span className="relative text-[84px] leading-none drop-shadow-[0_10px_14px_rgba(33,76,169,0.18)]"><Emoji e={w.emoji} /></span>
+    <div className="card relative overflow-hidden p-2.5">
+      {/* Mavi riso alan: kelimenin resmi beyaz dairede */}
+      <div className="riso relative grid h-44 place-items-center overflow-hidden rounded-[14px] short:h-36">
+        <span className="grid h-[124px] w-[124px] place-items-center rounded-full bg-white text-[72px] leading-none shadow-[0_0_0_16px_var(--color-cobalt-soft)] short:h-[100px] short:w-[100px] short:text-[58px]">
+          <Emoji e={w.emoji} />
+        </span>
         <div className="absolute left-3 top-3 flex items-center gap-1.5">
-          <ArtBadge art={w.pos === 'n' ? w.art : ''} />
-          <span className="rounded-full bg-white/80 px-2.5 py-1 text-[12px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-300">{posLabel[w.pos]}</span>
+          <ArtBadge art={w.pos === 'n' ? w.art : ''} onBlue />
+          <span className="rounded-full bg-cobalt-soft px-2.5 py-1 text-[12px] font-extrabold text-white">{posLabel[w.pos]}</span>
         </div>
-        <AudioButton text={w.nl} opts={{ kind: 'word' }} size="md" autoPlay={autoplay} className="absolute bottom-3 right-3 flex-row-reverse" />
       </div>
-      <div className="px-3 pb-3 pt-4">
-        <h1 className={cx('font-display break-words font-semibold leading-tight', fit(w.nl))}>{w.nl}</h1>
-        <div className="mt-1"><Say text={w.say} /></div>
-        <div className="mt-4 border-t border-slate-900/[0.07] pt-3.5 dark:border-white/10">
-          <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-slate-400">Türkçesi</p>
-          <p className="mt-1 text-xl font-medium text-slate-800 dark:text-slate-100">{w.tr}</p>
+      <div className="px-2.5 pb-2.5 pt-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className={cx('break-words font-black leading-none', fit(w.nl))}>{w.nl}</h1>
+            <div className="mt-2"><Say text={w.say} /></div>
+          </div>
+          <AudioButton text={w.nl} opts={{ kind: 'word' }} size="md" autoPlay={autoplay} className="flex-col" />
         </div>
-      {w.forms && (
-        <p className="mt-2 text-[14px] text-slate-500 dark:text-slate-400">
-          {w.pos === 'v' ? 'Çekim: ' : 'Çoğul: '}
-          <span className="font-medium text-slate-700 dark:text-slate-300">{w.pos === 'n' ? `de ${w.forms}` : w.forms}</span>
-        </p>
-      )}
-      <div className="mt-5 rounded-2xl bg-delft-50/70 p-4 ring-1 ring-delft-100 dark:bg-white/[0.04] dark:ring-white/5">
-        <div className="flex items-center gap-3">
-          <AudioButton text={w.ex} opts={{ voice: 'F', kind: 'sentence' }} size="sm" />
-          <p className="text-[17px] font-medium">{w.ex}</p>
+        <p className="mt-3 text-[21px] font-black leading-snug text-cobalt dark:text-delft-300">{w.tr}</p>
+        {w.forms && (
+          <p className="mt-1 text-[14px] font-bold text-muted">
+            {w.pos === 'v' ? 'Çekim: ' : 'Çoğul: '}
+            <span className="font-black text-ink dark:text-slate-200">{w.pos === 'n' ? `de ${w.forms}` : w.forms}</span>
+          </p>
+        )}
+        <div className="mt-4 rounded-[18px] bg-mist p-4 dark:bg-white/[0.05]">
+          <p className="text-[13px] font-extrabold text-muted">Örnek cümle</p>
+          <div className="mt-1 flex items-start gap-3">
+            <p className="min-w-0 flex-1 text-[18px] font-black leading-snug">{w.ex}</p>
+            <AudioButton text={w.ex} opts={{ voice: 'F', kind: 'sentence' }} size="sm" className="mt-0.5" />
+          </div>
+          <p className="mt-0.5 text-[15px] font-bold text-muted">{w.exTr}</p>
         </div>
-        <p className="mt-1.5 pl-12 text-[15px] text-slate-500 dark:text-slate-400">{w.exTr}</p>
-      </div>
       </div>
     </div>
   )
@@ -146,37 +149,36 @@ export function SentenceCard({ s, autoplay }: { s: Extract<Item, { kind: 'senten
   const toks = s.nl.split(' ')
   const [open, setOpen] = useState<number | null>(null)
   return (
-    <div className="card relative overflow-hidden p-3">
-      {/* Üstte konu görseli: kelime kartıyla aynı düzen */}
-      <div className="relative grid h-28 place-items-center overflow-hidden rounded-[22px] bg-gradient-to-br from-delft-50 via-white to-delft-100 ring-1 ring-delft-100 dark:from-white/10 dark:via-white/5 dark:to-white/[0.02] dark:ring-white/10">
-        <div className="tiles-delft pointer-events-none absolute inset-0 opacity-[0.06] dark:opacity-[0.1]" />
-        <span className="relative text-[56px] leading-none drop-shadow-[0_10px_14px_rgba(33,76,169,0.18)]"><Emoji e={catInfo[s.cat]?.emoji ?? '💬'} /></span>
-        <span className="absolute left-3 top-3 rounded-full bg-white/80 px-2.5 py-1 text-[12px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-300">{catInfo[s.cat]?.label ?? 'Cümle'}</span>
-        <AudioButton text={s.nl} opts={{ kind: 'sentence' }} size="md" autoPlay={autoplay} className="absolute bottom-3 right-3 flex-row-reverse" />
+    <div className="card relative overflow-hidden p-2.5">
+      <div className="riso relative grid h-32 place-items-center overflow-hidden rounded-[14px] short:h-28">
+        <span className="grid h-20 w-20 place-items-center rounded-full bg-white text-[46px] leading-none shadow-[0_0_0_12px_var(--color-cobalt-soft)]">
+          <Emoji e={catInfo[s.cat]?.emoji ?? '💬'} />
+        </span>
+        <span className="absolute left-3 top-3 rounded-full bg-cobalt-soft px-2.5 py-1 text-[12px] font-extrabold text-white">{catInfo[s.cat]?.label ?? 'Cümle'}</span>
       </div>
-      <div className="px-3 pb-3 pt-4">
-      <h1 className="font-display flex flex-wrap gap-x-2 gap-y-1 text-[28px] font-semibold leading-tight">
-        {toks.map((t, i) => {
-          const clean = t.replace(/[.,!?]/g, '').toLowerCase()
-          const w = words.find((x) => x.nl.toLowerCase() === clean)
-          return (
-            <button key={i} onClick={() => setOpen(open === i ? null : i)} className={cx('relative rounded-md', w && 'underline decoration-delft-300 decoration-dotted underline-offset-[6px]')}>
-              {t}
-              {open === i && w && (
-                <span className="animate-fade absolute left-0 top-full z-10 mt-2 whitespace-nowrap rounded-xl bg-slate-900 px-3 py-1.5 text-sm font-medium text-white shadow-lg dark:bg-white dark:text-slate-900">
-                  {w.tr.split(';')[0]}
-                </span>
-              )}
-            </button>
-          )
-        })}
-      </h1>
-      <div className="mt-4 border-t border-slate-900/[0.07] pt-3.5 dark:border-white/10">
-        <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-slate-400">Türkçesi</p>
-        <p className="mt-1 text-xl font-medium text-slate-800 dark:text-slate-100">{s.tr}</p>
-      </div>
-      {s.note && <p className="mt-4 rounded-2xl bg-amber-50 p-3 text-[15px] text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">💡 {s.note}</p>}
-      <p className="mt-3 text-[13px] text-slate-400">Altı çizili kelimelere dokun → anlamı</p>
+      <div className="px-2.5 pb-2.5 pt-4">
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-[27px] font-black leading-tight">
+            {toks.map((t, i) => {
+              const clean = t.replace(/[.,!?]/g, '').toLowerCase()
+              const w = words.find((x) => x.nl.toLowerCase() === clean)
+              return (
+                <button key={i} onClick={() => setOpen(open === i ? null : i)} className={cx('relative rounded-md', w && 'underline decoration-sky-line decoration-dotted decoration-2 underline-offset-[6px]')}>
+                  {t}
+                  {open === i && w && (
+                    <span className="animate-fade absolute left-0 top-full z-10 mt-2 whitespace-nowrap rounded-xl bg-ink px-3 py-1.5 text-sm font-bold text-white dark:bg-white dark:text-ink">
+                      {w.tr.split(';')[0]}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </h1>
+          <AudioButton text={s.nl} opts={{ kind: 'sentence' }} size="md" autoPlay={autoplay} className="flex-col" />
+        </div>
+        <p className="mt-3 text-[20px] font-black leading-snug text-cobalt dark:text-delft-300">{s.tr}</p>
+        {s.note && <p className="mt-4 rounded-[18px] bg-tangerine-soft p-3.5 text-[15px] font-bold text-ink dark:bg-tangerine/10 dark:text-orange-100">{s.note}</p>}
+        <p className="mt-3 text-[13px] font-bold text-slate-400">Altı noktalı kelimelere dokun → anlamı</p>
       </div>
     </div>
   )
@@ -187,7 +189,7 @@ export function NoteEditor({ id }: { id: string }) {
   const [open, setOpen] = useState(false)
   if (!open && !note)
     return (
-      <button onClick={() => setOpen(true)} className="mt-3 inline-flex items-center gap-1.5 self-start px-1 text-[14px] font-medium text-delft-600 dark:text-delft-300">
+      <button onClick={() => setOpen(true)} className="mt-3 inline-flex items-center gap-1.5 self-start px-1 text-[14px] font-extrabold text-cobalt dark:text-delft-300">
         <PenLine size={15} /> Ezber notu ekle
       </button>
     )
@@ -198,7 +200,7 @@ export function NoteEditor({ id }: { id: string }) {
         defaultValue={note}
         onBlur={(e) => setState((s) => { s.notes[id] = e.target.value.trim(); if (!s.notes[id]) delete s.notes[id] })}
         placeholder="Kendi hatırlatman: ör. 'huis → höys: ev höyük gibi'"
-        className="w-full resize-none rounded-2xl bg-amber-50 p-3 text-[15px] outline-none ring-1 ring-amber-200 placeholder:text-amber-700/50 dark:bg-amber-400/10 dark:ring-amber-400/20"
+        className="w-full resize-none rounded-2xl bg-tangerine-soft p-3 text-[15px] font-bold outline-none placeholder:text-tangerine-ink/50 dark:bg-tangerine/10"
         rows={2}
       />
     </div>
@@ -215,19 +217,19 @@ export function LessonView({ id, onNext, nextLabel = 'Derse geç' }: { id: strin
     <div className="animate-rise flex flex-1 flex-col">
       <div><Eyebrow tone={l.kind === 'telaffuz' ? 'delft' : 'amber'}>Mini ders · {l.kind === 'telaffuz' ? 'Telaffuz' : 'Gramer'}</Eyebrow></div>
       <div className="flex items-center gap-3.5">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white text-3xl shadow-[0_8px_20px_-10px_rgba(29,45,104,0.4)] ring-1 ring-slate-900/[0.06] dark:bg-night-2 dark:ring-white/10"><Emoji e={l.emoji} /></span>
-        <h1 className="font-display text-[30px] font-semibold leading-tight">{l.title}</h1>
+        <span className="box grid h-14 w-14 shrink-0 place-items-center text-3xl"><Emoji e={l.emoji} /></span>
+        <h1 className="text-[28px] font-black leading-tight">{l.title}</h1>
       </div>
       <div className="mt-5 space-y-3">
         {l.blocks.map((b, i) => {
-          if (b.t === 'p') return <p key={i} className="text-[17px] leading-relaxed text-slate-700 dark:text-slate-300">{b.text}</p>
-          if (b.t === 'tip') return <p key={i} className="rounded-2xl border-l-4 border-amber-400 bg-amber-50 p-4 text-[15px] leading-relaxed text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">💡 {b.text}</p>
+          if (b.t === 'p') return <p key={i} className="text-[17px] font-semibold leading-relaxed text-slate-700 dark:text-slate-300">{b.text}</p>
+          if (b.t === 'tip') return <p key={i} className="rounded-2xl border-l-4 border-tangerine bg-tangerine-soft p-4 text-[15px] font-bold leading-relaxed text-ink dark:bg-tangerine/10 dark:text-orange-100">{b.text}</p>
           if (b.t === 'ex')
             return (
               <div key={i} className="card flex items-center gap-3 p-3.5">
                 <AudioButton text={b.nl} opts={{ voice: 'F', kind: 'sentence' }} size="sm" />
                 <div className="min-w-0">
-                  <p className="text-[17px] font-semibold">{b.nl} {b.say && <Say text={b.say} />}</p>
+                  <p className="text-[17px] font-black">{b.nl} {b.say && <Say text={b.say} />}</p>
                   <p className="text-[14px] text-slate-500 dark:text-slate-400">{b.tr}</p>
                 </div>
               </div>
@@ -237,7 +239,7 @@ export function LessonView({ id, onNext, nextLabel = 'Derse geç' }: { id: strin
               <table className="w-full text-[15px]">
                 <tbody>
                   {b.rows.map((r, j) => (
-                    <tr key={j} className={cx(j === 0 ? 'bg-gradient-to-r from-delft-600 to-delft-700 font-semibold text-white' : 'border-t border-slate-900/5 even:bg-slate-900/[0.02] dark:border-white/5 dark:even:bg-white/[0.02]')}>
+                    <tr key={j} className={cx(j === 0 ? 'bg-cobalt font-black text-white' : 'border-t-[1.5px] border-line even:bg-mist/60 dark:border-white/5 dark:even:bg-white/[0.02]')}>
                       {r.map((c, m) => <td key={m} className="px-3.5 py-2.5">{c}</td>)}
                     </tr>
                   ))}
@@ -251,11 +253,16 @@ export function LessonView({ id, onNext, nextLabel = 'Derse geç' }: { id: strin
         href={`https://www.youtube.com/results?search_query=${encodeURIComponent(l.video)}`}
         target="_blank"
         rel="noreferrer"
-        className="tap mt-5 flex items-center gap-3 rounded-2xl bg-rose-50 p-4 font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"
+        className="tap box mt-5 flex items-center gap-3 p-4 font-extrabold"
       >
-        <Youtube size={22} /> Bu konuyla ilgili videoları izle
+        <Youtube size={22} className="text-tangerine" /> Bu konuyla ilgili videoları izle
       </a>
-      {onNext && <div className="mt-auto pt-6"><Button className="w-full" onClick={onNext}>{nextLabel}</Button></div>}
+      {/* Buton ekranın altına sabit: kaydırmadan hep görünür */}
+      {onNext && (
+        <div className="sticky bottom-0 z-10 -mx-4 mt-auto bg-gradient-to-t from-white from-75% to-transparent px-4 pt-6 dark:from-night" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 16px)' }}>
+          <Button className="w-full" onClick={onNext}>{nextLabel}</Button>
+        </div>
+      )}
     </div>
   )
 }
@@ -274,7 +281,7 @@ export function MC({ ex, onAnswer }: ExProps & { ex: Extract<Ex, { type: 'mc' }>
         </div>
       ) : (
         <div className="card mb-6 flex items-center gap-4 p-5">
-          {it.kind === 'word' && <div className="grid h-16 w-16 shrink-0 place-items-center rounded-[20px] bg-delft-50 text-4xl ring-1 ring-delft-100 dark:bg-white/5 dark:ring-white/10"><Emoji e={it.emoji} /></div>}
+          {it.kind === 'word' && <div className="grid h-16 w-16 shrink-0 place-items-center rounded-[20px] bg-mist text-4xl dark:bg-white/5"><Emoji e={it.emoji} /></div>}
           <h2 className={cx('font-display min-w-0 font-semibold', it.kind === 'word' ? 'text-[30px] leading-tight' : 'text-[26px] leading-snug')}>{it.tr}</h2>
         </div>
       )}
@@ -331,7 +338,7 @@ export function TypeAnswer({ ex, onAnswer, answered }: ExProps & { ex: Extract<E
         <div className="mb-7 flex justify-center"><AudioButton text={it.nl} opts={{ kind: it.kind }} size="lg" autoPlay /></div>
       ) : (
         <div className="mb-7">
-          {it.kind === 'word' && <div className="mb-3 grid h-16 w-16 place-items-center rounded-[20px] bg-white text-4xl shadow-[0_8px_20px_-10px_rgba(29,45,104,0.4)] ring-1 ring-slate-900/[0.06] dark:bg-night-2 dark:ring-white/10"><Emoji e={it.emoji} /></div>}
+          {it.kind === 'word' && <div className="mb-3 grid h-16 w-16 place-items-center rounded-[20px] bg-mist text-4xl dark:bg-white/5"><Emoji e={it.emoji} /></div>}
           <h2 className="font-display text-[32px] font-semibold leading-tight">{it.tr}</h2>
           {it.kind === 'word' && it.pos === 'n' && <p className="mt-1 text-[14px] text-slate-500">İstersen artikelle yaz (de / het)</p>}
         </div>
@@ -349,16 +356,16 @@ export function TypeAnswer({ ex, onAnswer, answered }: ExProps & { ex: Extract<E
           lang="nl"
           placeholder="Cevabını yaz…"
           className={cx(
-            'h-16 w-full rounded-2xl bg-white px-5 text-xl font-semibold shadow-[0_8px_24px_-16px_rgba(29,45,104,0.45)] outline-none ring-2 transition dark:bg-night-2',
-            !result && 'ring-slate-900/10 focus:ring-delft-500 dark:ring-white/10',
+            'h-16 w-full rounded-2xl bg-white px-5 text-xl font-extrabold outline-none ring-2 transition dark:bg-night-2',
+            !result && 'ring-line focus:ring-cobalt dark:ring-white/10',
             result === 'correct' && 'ring-emerald-500',
-            result === 'typo' && 'ring-amber-500',
+            result === 'typo' && 'ring-tangerine',
             result === 'wrong' && 'animate-shake ring-rose-500',
           )}
         />
         {!answered && <Button type="submit" className="mt-4 w-full" disabled={!val.trim()}>Kontrol et</Button>}
       </form>
-      {result === 'typo' && <p className="mt-3 text-[15px] font-medium text-amber-700 dark:text-amber-300">Küçük bir yazım hatası var. Doğrusu: <b>{display(it)}</b></p>}
+      {result === 'typo' && <p className="mt-3 text-[15px] font-bold text-tangerine-ink dark:text-orange-300">Küçük bir yazım hatası var. Doğrusu: <b>{display(it)}</b></p>}
     </Prompt>
   )
 }
@@ -376,9 +383,9 @@ export function DeHet({ ex, onAnswer }: ExProps & { ex: Extract<Ex, { type: 'deh
   return (
     <Prompt label="de mi, het mi?">
       <div className="mb-10 text-center">
-        <div className="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-[24px] bg-white text-5xl shadow-[0_10px_24px_-12px_rgba(29,45,104,0.45)] ring-1 ring-slate-900/[0.06] dark:bg-night-2 dark:ring-white/10"><Emoji e={it.emoji} /></div>
+        <div className="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-full bg-mist text-5xl dark:bg-white/5"><Emoji e={it.emoji} /></div>
         <h2 className={cx('font-display break-words font-semibold', fit(`het ${it.nl}`, 'xl'))}>
-          <span className={cx('mr-2 transition', chosen ? (it.art === 'het' ? 'text-amber-600' : 'text-delft-600') : 'text-slate-300 dark:text-slate-600')}>{chosen ? it.art : '___'}</span>
+          <span className={cx('mr-2 transition', chosen ? (it.art === 'het' ? 'text-tangerine' : 'text-cobalt') : 'text-slate-300 dark:text-slate-600')}>{chosen ? it.art : '___'}</span>
           {it.nl}
         </h2>
         <p className="mt-2 text-lg text-slate-500">{it.tr}</p>
@@ -390,12 +397,12 @@ export function DeHet({ ex, onAnswer }: ExProps & { ex: Extract<Ex, { type: 'deh
             disabled={!!chosen}
             onClick={() => pickArt(a)}
             className={cx(
-              'font-display h-24 rounded-3xl text-[34px] font-semibold text-white transition-all duration-100 active:scale-[0.97]',
+              'h-24 rounded-3xl text-[34px] font-black text-white transition-all duration-100 active:translate-y-[3px]',
               !chosen && (a === 'de'
-                ? 'bg-gradient-to-b from-delft-500 to-delft-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_14px_28px_-14px_rgba(33,76,169,0.9)]'
-                : 'bg-gradient-to-b from-amber-400 to-orange-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_14px_28px_-14px_rgba(234,88,12,0.9)]'),
-              chosen && a === it.art && 'animate-pop bg-emerald-500 shadow-[0_14px_28px_-14px_rgba(5,150,105,0.9)]',
-              chosen && a !== it.art && a === chosen && 'animate-shake bg-rose-500 shadow-[0_14px_28px_-14px_rgba(225,29,72,0.9)]',
+                ? 'bg-cobalt shadow-[0_5px_0_var(--color-cobalt-dark)]'
+                : 'bg-tangerine shadow-[0_5px_0_#d45f0a]'),
+              chosen && a === it.art && 'animate-pop bg-emerald-500 shadow-[0_5px_0_#047857]',
+              chosen && a !== it.art && a === chosen && 'animate-shake bg-rose-500 shadow-[0_5px_0_#be123c]',
               chosen && a !== it.art && a !== chosen && 'bg-slate-300 opacity-40 dark:bg-white/10',
             )}
           >
@@ -436,10 +443,10 @@ export function Match({ ex, onAnswer }: ExProps & { ex: Extract<Ex, { type: 'mat
   }
   const tile = (active: boolean, isDone: boolean, isBad: boolean) =>
     cx(
-      'min-h-16 w-full rounded-2xl px-3 py-3 text-[16px] font-semibold transition-all duration-100',
+      'min-h-16 w-full rounded-2xl px-3 py-3 text-[16px] font-extrabold transition-all duration-100',
       isDone ? 'bg-emerald-50 text-emerald-700 opacity-40 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20' :
         isBad ? 'animate-shake bg-rose-50 ring-2 ring-rose-500 dark:bg-rose-500/15' :
-          active ? 'bg-delft-50 text-delft-800 ring-2 ring-delft-500 dark:bg-delft-400/15 dark:text-delft-100' : pressable,
+          active ? 'bg-mist text-cobalt ring-2 ring-cobalt dark:bg-delft-400/15 dark:text-delft-100' : pressable,
     )
   return (
     <Prompt label="Eşleştir">
@@ -477,9 +484,9 @@ export function Build({ ex, onAnswer, answered }: ExProps & { ex: Extract<Ex, { 
   return (
     <Prompt label="Cümleyi kur">
       <h2 className="font-display mb-5 text-[26px] font-semibold leading-snug">{it.tr}</h2>
-      <div className={cx('mb-5 flex min-h-[7.5rem] flex-wrap content-start gap-2 rounded-3xl border-2 border-dashed p-3 transition', res === null ? 'border-delft-300/60 bg-white/50 dark:border-white/10 dark:bg-white/[0.02]' : res ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-500/10' : 'animate-shake border-rose-500 bg-rose-50/50 dark:bg-rose-500/10')}>
+      <div className={cx('mb-5 flex min-h-[7.5rem] flex-wrap content-start gap-2 rounded-3xl border-2 border-dashed p-3 transition', res === null ? 'border-sky-line bg-white dark:border-white/10 dark:bg-white/[0.02]' : res ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-500/10' : 'animate-shake border-rose-500 bg-rose-50/50 dark:bg-rose-500/10')}>
         {used.map((i, j) => (
-          <button key={j} disabled={answered} onClick={() => setUsed(used.filter((_, m) => m !== j))} className="animate-pop rounded-xl bg-delft-50 px-3.5 py-2.5 text-[17px] font-semibold text-delft-800 ring-1 ring-delft-200 transition-all duration-100 active:scale-[0.97] dark:bg-delft-400/15 dark:text-delft-100 dark:ring-delft-400/20">
+          <button key={j} disabled={answered} onClick={() => setUsed(used.filter((_, m) => m !== j))} className="animate-pop rounded-xl bg-cobalt px-3.5 py-2.5 text-[17px] font-extrabold text-white transition-all duration-100 active:translate-y-[2px]">
             {ex.tokens[i]}
           </button>
         ))}
@@ -490,7 +497,7 @@ export function Build({ ex, onAnswer, answered }: ExProps & { ex: Extract<Ex, { 
             key={i}
             disabled={used.includes(i) || answered}
             onClick={() => { setUsed([...used, i]); sfx.tap() }}
-            className={cx('rounded-xl px-3.5 py-2.5 text-[17px] font-semibold transition-all duration-100', used.includes(i) ? 'bg-slate-900/5 text-transparent dark:bg-white/5' : pressable)}
+            className={cx('rounded-xl px-3.5 py-2.5 text-[17px] font-extrabold transition-all duration-100', used.includes(i) ? 'bg-line text-transparent dark:bg-white/5' : pressable)}
           >
             {t}
           </button>
@@ -515,12 +522,12 @@ export function Cloze({ ex, onAnswer }: ExProps & { ex: Extract<Ex, { type: 'clo
     <Prompt label="Boşluğu doldur">
       <h2 className="font-display text-[26px] font-semibold leading-snug">
         {ex.before}{' '}
-        <span className={cx('inline-block min-w-20 rounded-lg border-b-4 px-1 text-center', chosen ? (chosen === ex.answer ? 'border-emerald-500 text-emerald-600' : 'border-rose-500 text-rose-600') : 'border-delft-400 text-transparent')}>
+        <span className={cx('inline-block min-w-20 rounded-lg border-b-4 px-1 text-center', chosen ? (chosen === ex.answer ? 'border-emerald-500 text-emerald-600' : 'border-rose-500 text-rose-600') : 'border-cobalt text-transparent')}>
           {chosen ?? '____'}
         </span>
         {ex.after}
       </h2>
-      <p className="mb-7 mt-3 text-[16px] text-slate-500 dark:text-slate-400">{tr}</p>
+      <p className="mb-7 mt-3 text-[16px] font-bold text-muted">{tr}</p>
       <div className="grid grid-cols-2 gap-2.5">
         {ex.options.map((o) => (
           <Option key={o} disabled={!!chosen} onClick={() => choose(o)} state={!chosen ? undefined : o === ex.answer ? 'right' : o === chosen ? 'wrong' : 'dim'}>
@@ -547,7 +554,7 @@ export function Pair({ ex, onAnswer }: ExProps & { ex: Extract<Ex, { type: 'pair
   return (
     <Prompt label={`Hangisini duydun? (${p[4]})`}>
       <div className="mb-8 flex justify-center">
-        <button onClick={replay} className="tap grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-delft-400 to-delft-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_0_10px_rgba(59,99,236,0.12),0_14px_30px_-10px_rgba(42,75,209,0.9)]">
+        <button onClick={replay} className="tap grid h-24 w-24 place-items-center rounded-full bg-cobalt text-white shadow-[0_0_0_10px_var(--color-mist-2)] dark:shadow-[0_0_0_10px_rgb(255_255_255/0.08)]">
           <Volume2 size={38} />
         </button>
       </div>
@@ -559,8 +566,8 @@ export function Pair({ ex, onAnswer }: ExProps & { ex: Extract<Ex, { type: 'pair
           return (
             <Option key={i} state={st} disabled={chosen !== null} onClick={() => choose(i)}>
               <span className="block text-center">
-                <span className="font-display block text-[32px] font-semibold">{word}</span>
-                <span className="mt-1 block text-[14px] text-slate-500">{mean}</span>
+                <span className="block text-[32px] font-black">{word}</span>
+                <span className="mt-1 block text-[14px] font-bold opacity-75">{mean}</span>
               </span>
             </Option>
           )
@@ -569,7 +576,7 @@ export function Pair({ ex, onAnswer }: ExProps & { ex: Extract<Ex, { type: 'pair
       {chosen !== null && (
         <div className="mt-5 grid grid-cols-2 gap-3">
           {[p[0], p[2]].map((w) => (
-            <button key={w} onClick={() => play(w, { voice: ex.voice, kind: 'word' })} className="tap flex items-center justify-center gap-2 rounded-2xl bg-delft-50 py-3 font-semibold text-delft-700 dark:bg-white/5 dark:text-delft-200">
+            <button key={w} onClick={() => play(w, { voice: ex.voice, kind: 'word' })} className="tap flex items-center justify-center gap-2 rounded-2xl bg-mist py-3 font-black text-cobalt dark:bg-white/5 dark:text-delft-200">
               <Volume2 size={18} /> {w}
             </button>
           ))}
@@ -663,22 +670,22 @@ export function SpeakPanel({ text, tr, kind, onDone, onSkip }: { text: string; t
         <div className="flex items-center gap-3">
           <AudioButton text={text} opts={{ kind }} autoPlay />
           <div className="min-w-0">
-            <h2 className="font-display text-[24px] font-semibold leading-snug">{text}</h2>
-            <p className="text-[15px] text-slate-500 dark:text-slate-400">{tr}</p>
+            <h2 className="text-[24px] font-black leading-snug">{text}</h2>
+            <p className="text-[15px] font-bold text-muted">{tr}</p>
           </div>
         </div>
       </div>
       {!supported ? (
-        <p className="rounded-2xl bg-amber-50 p-4 text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">Bu cihaz ses kaydını desteklemiyor. Cümleyi sesli tekrar et ve kendini değerlendir.</p>
+        <p className="rounded-2xl bg-tangerine-soft p-4 font-bold text-ink dark:bg-tangerine/10 dark:text-orange-100">Bu cihaz ses kaydını desteklemiyor. Cümleyi sesli tekrar et ve kendini değerlendir.</p>
       ) : (
         <div className="flex flex-col items-center">
           <button
             onClick={rec ? stop : start}
-            className={cx('tap grid h-24 w-24 place-items-center rounded-full text-white transition', rec ? 'animate-pulse bg-gradient-to-br from-rose-400 to-rose-600 shadow-[0_0_0_12px_rgba(244,63,94,0.15)]' : 'bg-gradient-to-br from-emerald-400 to-teal-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_0_10px_rgba(16,185,129,0.12),0_14px_30px_-10px_rgba(5,150,105,0.9)]')}
+            className={cx('tap grid h-24 w-24 place-items-center rounded-full text-white transition', rec ? 'animate-pulse bg-tangerine shadow-[0_0_0_12px_rgb(255_122_26/0.2)]' : 'bg-cobalt shadow-[0_0_0_10px_var(--color-mist-2)] dark:shadow-[0_0_0_10px_rgb(255_255_255/0.08)]')}
           >
             {rec ? <Square size={32} fill="currentColor" /> : <Mic size={36} />}
           </button>
-          <p className="mt-3 text-[15px] font-medium text-slate-500">{rec ? 'Kaydediliyor… bitince dokun' : url ? 'Tekrar kaydetmek için dokun' : 'Kaydetmek için dokun'}</p>
+          <p className="mt-3 text-[15px] font-bold text-muted">{rec ? 'Kaydediliyor… bitince dokun' : url ? 'Tekrar kaydetmek için dokun' : 'Kaydetmek için dokun'}</p>
           {err && <p className="mt-3 text-center text-[14px] text-rose-600">{err}</p>}
           {url && !rec && (
             <div className="mt-5 grid w-full grid-cols-2 gap-3">
@@ -687,10 +694,10 @@ export function SpeakPanel({ text, tr, kind, onDone, onSkip }: { text: string; t
             </div>
           )}
           {score !== null && (
-            <div className={cx('mt-5 w-full rounded-2xl p-4 text-center', score >= 80 ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200' : 'bg-amber-50 text-amber-900 dark:bg-amber-400/10 dark:text-amber-200')}>
-              <p className="text-[13px] font-semibold uppercase tracking-wider">Telefonun duyduğu</p>
-              <p className="mt-1 text-lg font-semibold">"{transcript}"</p>
-              <p className="mt-1 text-[15px]">Benzerlik: %{score} {score >= 80 ? '🎉' : '— biraz daha dene'}</p>
+            <div className={cx('mt-5 w-full rounded-2xl p-4 text-center', score >= 80 ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200' : 'bg-tangerine-soft text-ink dark:bg-tangerine/10 dark:text-orange-100')}>
+              <p className="text-[13px] font-black">Telefonun duyduğu</p>
+              <p className="mt-1 text-lg font-black">"{transcript}"</p>
+              <p className="mt-1 text-[15px] font-bold">Benzerlik: %{score} {score >= 80 ? '· çok iyi' : '· biraz daha dene'}</p>
             </div>
           )}
         </div>

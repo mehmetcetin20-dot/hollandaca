@@ -18,20 +18,20 @@ export default function ItemDetail({ id }: { id: string }) {
         title={it.kind === 'word' ? 'Kelime' : 'Cümle'}
         right={
           <button aria-label="Favori" onClick={() => setState((s) => { if (s.favorites[id]) delete s.favorites[id]; else s.favorites[id] = true })} className="tap grid h-10 w-10 place-items-center rounded-full">
-            <Star size={22} className={cx(fav ? 'fill-amber-400 text-amber-400' : 'text-slate-400')} />
+            <Star size={24} strokeWidth={2.4} className={cx(fav ? 'fill-tangerine text-tangerine' : 'text-slate-400')} />
           </button>
         }
       />
-      <main className="px-5 pb-16 pt-2">
+      <main className="px-4 pb-16 pt-2">
         {it.kind === 'word' ? <WordCard w={it} autoplay /> : <SentenceCard s={it} autoplay />}
         <div className="flex flex-col"><NoteEditor id={id} /></div>
 
-        <div className="card mt-5 grid grid-cols-3 divide-x divide-slate-900/5 p-4 text-center dark:divide-white/5">
-          <div><p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{card?.correct ?? 0}</p><p className="text-[12px] text-slate-500">doğru</p></div>
-          <div><p className="text-xl font-bold text-rose-600 dark:text-rose-400">{card?.wrong ?? 0}</p><p className="text-[12px] text-slate-500">yanlış</p></div>
+        <div className="box mt-5 grid grid-cols-3 divide-x-[1.5px] divide-line p-4 text-center dark:divide-white/10">
+          <div><p className="text-[22px] font-black text-cobalt dark:text-delft-300">{card?.correct ?? 0}</p><p className="text-[12px] font-bold text-muted">doğru</p></div>
+          <div><p className="text-[22px] font-black text-tangerine-ink dark:text-orange-300">{card?.wrong ?? 0}</p><p className="text-[12px] font-bold text-muted">yanlış</p></div>
           <div>
-            <p className="text-xl font-bold text-delft-700 dark:text-delft-300">{days === null ? '—' : days <= 0 ? 'Bugün' : `${days} gün`}</p>
-            <p className="text-[12px] text-slate-500">sonraki tekrar</p>
+            <p className="text-[22px] font-black">{days === null ? '—' : days <= 0 ? 'Bugün' : `${days} gün`}</p>
+            <p className="text-[12px] font-bold text-muted">sonraki tekrar</p>
           </div>
         </div>
 

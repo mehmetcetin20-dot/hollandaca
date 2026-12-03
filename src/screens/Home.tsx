@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
-import { Emoji } from '../components/Emoji'
+import { Flame, Play, Volume2 } from 'lucide-react'
 import { Avatar } from '../components/Avatar'
-import { ArrowRight, CalendarDays, ChartNoAxesColumn, Ear, Flame, Headphones, Mic, Play, PlayCircle, Quote, RotateCcw, Sparkles, TriangleAlert, Check } from 'lucide-react'
 import { sentences, words } from '../data'
-import { AudioButton, IconBadge, Progress, Ring, cx } from '../components/ui'
+import { Art, Postmark, Progress, Stamp, artSrc, cx } from '../components/ui'
+import { play } from '../lib/audio'
 import { currentDay, dayPlan, dayStatus, totalDays, weeklyTests } from '../lib/plan'
 import { navigate } from '../lib/router'
-import { difficultIds, dueIds } from '../lib/srs'
+import { dueIds } from '../lib/srs'
 import { computeStreak, todayKey, useStore } from '../lib/store'
 
 function greeting() {
@@ -17,12 +17,7 @@ function greeting() {
   return 'Goedenavond'
 }
 
-const img = (name: string) => `${import.meta.env.BASE_URL}img/${name}`
-/** Fotoğrafın üstü ve altı zemine yumuşakça karışsın */
-const fadeY = {
-  maskImage: 'linear-gradient(to bottom, transparent 0%, #000 12%, #000 80%, transparent 100%)',
-  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 12%, #000 80%, transparent 100%)',
-}
+const MINUTES: Record<number, number> = { 5: 10, 10: 15, 15: 20, 20: 30 }
 
 export default function Home() {
   const s = useStore((x) => x)
@@ -32,200 +27,125 @@ export default function Home() {
   const plan = dayPlan(day, pace)
   const st = dayStatus(plan, s)
   const due = useMemo(() => dueIds().length, [s.cards]) // eslint-disable-line react-hooks/exhaustive-deps
-  const hard = useMemo(() => difficultIds().length, [s.cards]) // eslint-disable-line react-hooks/exhaustive-deps
   const { streak, doneToday } = computeStreak(s.activity)
   const todayXp = s.activity[todayKey()]?.xp ?? 0
   const goal = s.settings.dailyGoal
   const name = s.settings.name
   const learnedW = words.filter((w) => s.cards[w.id]).length
-  const learnedS = sentences.filter((x) => s.cards[x.id]).length
-  const journey = (learnedW + learnedS) / (words.length + sentences.length)
   const pendingTest = weeklyTests(pace).find((t) => day > t.to && !(s.testScores[t.key] >= 80))
   const allDone = st.status === 'done' && day === T
   const fresh = day === 1 && st.status === 'new' && learnedW === 0
-  // Günün cümlesi: tarihe göre sabit
-  const dayIdx = Math.floor(Date.now() / 86400000)
-  const phrase = sentences[dayIdx % sentences.length]
-  const startDay = () => navigate({ name: 'session', mode: 'day', day })
+  // Günün kalıbı: tarihe göre sabit
+  const phrase = sentences[Math.floor(Date.now() / 86400000) % sentences.length]
 
-  const title = allDone
-    ? 'Tüm günler bitti! 🏆'
-    : st.status === 'done'
-      ? 'Bugün tamam, harika!'
-      : fresh
-        ? 'Hollandaca yolculuğuna başla!'
-        : 'Hollandaca öğrenmeye devam et!'
-  const sub = allDone
-    ? 'Artık tekrarlar ve denemelerle pekiştir.'
-    : st.status === 'done'
-      ? 'Küçük adımlar, büyük değişimler.'
-      : <>Gün {day} / {T}<br />{plan.words.length} kelime · {plan.sentences.length} cümle</>
-  const cta = st.status === 'done' ? 'Tekrar çöz' : 'Bugünün dersi'
-  const goalPct = Math.min(100, Math.round((todayXp / goal) * 100))
+  // Kartpostal: bugünün tek ana işi
+  let eyebrow = `Gün ${day} / ${T} · ≈${MINUTES[pace] ?? 15} dk`
+  let title = `Bugün ${plan.words.length} yeni kelime`
+  let sub = `ve ${plan.sentences.length} cümle`
+  let cta = st.status === 'started' ? 'Devam et' : 'Derse başla'
+  let go = () => navigate({ name: 'session', mode: 'day', day })
+  if (s.session) {
+    eyebrow = 'Yarım kaldı'
+    title = s.session.title
+    sub = 'Kaldığın yerden devam et'
+    cta = 'Devam et'
+    go = () => navigate({ name: 'session', mode: 'resume' })
+  } else if (allDone) {
+    eyebrow = `${T} gün tamam`
+    title = 'Bütün günleri bitirdin!'
+    sub = 'Artık tekrar ve denemelerle pekiştir'
+    cta = 'Tekrara başla'
+    go = () => navigate({ name: 'session', mode: 'review' })
+  } else if (fresh) {
+    title = 'İlk dersin hazır'
+    sub = `${plan.words.length} kelime ve ${plan.sentences.length} cümle`
+    cta = 'Başla'
+  } else if (doneToday && st.status === 'new') {
+    eyebrow = 'Bugünkü ders tamam'
+    title = 'Harikaydın!'
+    sub = `İstersen Gün ${day}'e şimdiden geç`
+    cta = `Gün ${day}'e başla`
+  }
 
   return (
-    <div className="animate-fade">
-      {/* Menünün arkasında laleler (dekor) */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 -z-10 mx-auto max-w-xl transform-gpu dark:opacity-40" aria-hidden="true">
-        <img src={img('tulips.webp')} alt="" className="block h-auto w-full" />
-      </div>
-
+    <div className="animate-fade -mx-4 flex flex-1 flex-col">
       {/* Selamlama */}
-      <header className="relative z-10 flex items-center gap-3">
-        <button onClick={() => navigate({ name: 'tabs', tab: 'me' })} aria-label="Profil" className="tap rounded-full">
-          <Avatar size={48} />
+      <header className="pt-safe flex items-center gap-3 px-5 pb-3">
+        <button onClick={() => navigate({ name: 'tabs', tab: 'me' })} aria-label="Profil" className="tap mt-2 rounded-full">
+          <Avatar size={44} ring={0} />
         </button>
-        <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-[15px] text-slate-600 dark:text-slate-400">{greeting()},</p>
-          <p className="truncate text-[19px] font-bold">{name || 'hoş geldin'} <Emoji e="👋" /></p>
+        <div className="mt-2 min-w-0 flex-1 leading-tight">
+          <p className="text-[14px] font-bold text-muted">{greeting()},</p>
+          <p className="truncate text-[19px] font-black">{name || 'hoş geldin'}</p>
         </div>
         <span
           className={cx(
-            'flex items-center gap-1.5 rounded-full py-2 pl-3 pr-3.5 text-[15px] font-bold shadow-[0_8px_20px_-12px_rgba(33,76,169,0.5)] ring-1',
-            doneToday ? 'bg-white text-orange-600 ring-orange-200 dark:bg-night-2 dark:ring-orange-400/30' : 'bg-white text-slate-500 ring-delft-900/[0.06] dark:bg-night-2 dark:ring-white/10',
+            'mt-2 flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-black',
+            doneToday ? 'text-tangerine-ink shadow-[inset_0_0_0_1.5px_#ffd4b5] dark:text-orange-300 dark:shadow-[inset_0_0_0_1.5px_rgb(255_122_26/0.4)]' : 'text-muted shadow-[inset_0_0_0_1.5px_var(--color-line)] dark:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.1)]',
           )}
           title="Gün serisi"
         >
-          <Flame size={18} className="text-orange-500" fill={doneToday ? 'currentColor' : 'none'} /> {streak} gün
+          <Flame size={17} className="text-tangerine" fill={doneToday ? 'currentColor' : 'none'} strokeWidth={2.4} /> {streak} gün
         </span>
       </header>
 
-      {/* Kenardan kenara fotoğraflı karşılama */}
-      <section className="relative -mx-5 -mt-3 h-[392px]">
-        <div className="absolute inset-0" style={fadeY}>
-          <img src={img('hero-home.webp')} alt="Kanal kenarında yel değirmeni ve laleler" className="h-full w-full object-cover object-bottom" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#f8faff] via-[#f8faff]/55 to-transparent to-75% dark:from-night dark:via-night/70" />
-        </div>
-        <div className="relative px-6 pt-16">
-          <h1 className="font-display max-w-[9.5ch] text-[34px] font-semibold leading-[1.06] text-delft-900 dark:text-white">{title}</h1>
-          <p className="mt-3 max-w-[19ch] text-[15px] font-medium leading-snug text-slate-700 dark:text-slate-200">{sub}</p>
-          {!allDone && (
-            <button
-              onClick={startDay}
-              className="tap mt-6 inline-flex h-[52px] items-center gap-2.5 rounded-full bg-gradient-to-b from-[#2b59c3] to-delft-800 pl-5 pr-6 text-[16px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_14px_28px_-12px_rgba(28,61,136,0.95)]"
-            >
-              <Play size={17} fill="currentColor" /> {cta}
-            </button>
-          )}
-        </div>
-      </section>
-
-      {/* Günlük hedef: fotoğrafın altına biner */}
-      <section className="card relative z-10 -mt-20 flex items-center gap-4 p-5">
-        <Ring value={todayXp / goal} size={78} stroke={7} color="stroke-delft-700 dark:stroke-delft-300" track="stroke-delft-100 dark:stroke-white/10">
-          <span className="text-[18px] font-bold text-delft-900 dark:text-white">%{goalPct}</span>
-        </Ring>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-[17px] font-bold">Günlük hedef</p>
-            <button onClick={() => navigate({ name: 'tabs', tab: 'plan' })} aria-label="Plan" className="tap -mr-1 -mt-1 grid h-9 w-9 place-items-center rounded-full text-delft-600 dark:text-delft-300">
-              <CalendarDays size={22} />
-            </button>
-          </div>
-          <p className="-mt-1 text-[16px] font-semibold text-slate-700 dark:text-slate-200">
-            {Math.min(todayXp, goal)} / {goal} <span className="font-medium text-slate-500 dark:text-slate-400">XP</span>
-            {todayXp >= goal && <span className="ml-1">🎉</span>}
-          </p>
-          <Progress value={todayXp / goal} className="mt-2.5 h-2" />
-        </div>
-      </section>
-
-      {s.session && (
-        <button onClick={() => navigate({ name: 'session', mode: 'resume' })} className="tap card mt-3 flex w-full items-center gap-4 p-4 text-left ring-2 ring-amber-400/70">
-          <IconBadge tone="amber"><PlayCircle size={24} /></IconBadge>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold">Yarım kalan: {s.session.title}</p>
-            <p className="text-[14px] text-slate-500">Kaldığın yerden devam et</p>
-          </div>
-          <ArrowRight size={20} className="text-slate-400" />
-        </button>
-      )}
-
-      {/* Seviye */}
-      <div className="mt-6 flex items-center justify-between px-1">
-        <p className="text-[18px] font-bold">Seviye: A1</p>
-        <button onClick={() => navigate({ name: 'tabs', tab: 'me' })} className="tap flex items-center gap-1 text-[14px] font-semibold text-delft-600 dark:text-delft-300">
-          İlerlemem <ArrowRight size={15} strokeWidth={2.5} />
-        </button>
-      </div>
-      <div className="mt-2.5 flex items-center gap-3 rounded-2xl bg-delft-50 px-4 py-3.5 ring-1 ring-delft-100 dark:bg-white/5 dark:ring-white/10">
-        <ChartNoAxesColumn size={20} strokeWidth={2.6} className="shrink-0 text-delft-600 dark:text-delft-300" />
-        <p className="min-w-0 flex-1 text-[15px] font-medium text-slate-700 dark:text-slate-200">
-          {learnedW} / {words.length} kelime · {learnedS} / {sentences.length} cümle
-        </p>
-        <span className="text-[15px] font-bold text-delft-700 dark:text-delft-200">%{Math.round(journey * 100)}</span>
+      {/* Kanal sahnesi: ekranın boyuna göre uzar/kısalır */}
+      <div className="relative min-h-[150px] overflow-hidden" style={{ flex: '1 1 0', maxHeight: 380 }}>
+        <img src={artSrc('sahne')} alt="Kanal evleri ve köprüde bisiklet" className="absolute inset-0 h-full w-full object-cover object-[60%_80%]" />
       </div>
 
-      {/* Sıradaki adımlar */}
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
-        <StepCard
-          icon={due ? <RotateCcw size={21} /> : <Check size={22} strokeWidth={3} />}
-          tone={due ? 'delft' : 'emerald'}
-          title="Aralıklı tekrar"
-          sub={due ? `${due} öğe hatırlama zamanında` : 'Şimdilik tekrar yok'}
-          cta={due ? 'Başla' : undefined}
-          onClick={due ? () => navigate({ name: 'session', mode: 'review' }) : undefined}
-        />
-        {pendingTest && (
-          <StepCard
-            icon={<Sparkles size={21} />}
-            tone="amber"
-            title={`Hafta ${pendingTest.week} denemesi`}
-            sub={`Gün ${pendingTest.from}–${pendingTest.to} · 20 soru`}
-            cta="Çöz"
-            onClick={() => navigate({ name: 'session', mode: 'exam', testKey: pendingTest.key, from: pendingTest.from, to: pendingTest.to })}
-          />
+      {/* Kartpostal ders kartı: sahnenin üstüne biner */}
+      <section className="card relative z-10 mx-4 -mt-16 p-[18px] shadow-[0_0_0_1.5px_var(--color-line),0_6px_0_var(--color-line)]">
+        <Postmark className="absolute right-[52px] top-[22px]" />
+        <Stamp big={day} small="GÜN" className="absolute -top-3.5 right-4" />
+        <p className="text-[14px] font-extrabold text-muted">{eyebrow}</p>
+        <h1 className="mt-1 max-w-[250px] text-[27px] font-black leading-[1.1]">{title}</h1>
+        <p className="mt-1 text-[15px] font-bold text-muted">{sub}</p>
+        <button
+          onClick={go}
+          className="mt-4 flex h-[54px] w-full items-center justify-center gap-2.5 rounded-full bg-cobalt text-[18px] font-black text-white shadow-[0_4px_0_var(--color-cobalt-dark)] transition-all duration-100 active:translate-y-[3px] active:shadow-none"
+        >
+          <Play size={16} fill="currentColor" /> {cta}
+        </button>
+      </section>
+
+      {/* Günlük hedef */}
+      <button onClick={() => navigate({ name: 'tabs', tab: 'plan' })} className="mx-5 mt-5 flex items-center gap-3 text-left">
+        <span className="text-[15px] font-black">Günlük hedef</span>
+        <Progress value={todayXp / goal} tone="orange" className="flex-1" />
+        <span className="text-[14px] font-black text-cobalt dark:text-delft-300">{Math.min(todayXp, goal)}/{goal}</span>
+      </button>
+
+      {/* İki küçük kart */}
+      <div className="mx-4 mt-4 grid grid-cols-2 gap-3">
+        <Mini art="tekrar" onClick={() => navigate({ name: 'session', mode: 'review' })}>
+          <p className="text-[22px] font-black leading-none text-cobalt dark:text-delft-300">{due}</p>
+          <p className="mt-0.5 text-[14px] font-extrabold">{due ? 'tekrar hazır' : 'tekrar yok'}</p>
+        </Mini>
+        {pendingTest ? (
+          <Mini art="deneme" onClick={() => navigate({ name: 'session', mode: 'exam', testKey: pendingTest.key, from: pendingTest.from, to: pendingTest.to })}>
+            <p className="text-[16px] font-black leading-tight">Hafta {pendingTest.week} denemesi</p>
+            <p className="mt-0.5 text-[14px] font-bold text-muted">20 soru</p>
+          </Mini>
+        ) : (
+          <Mini art="konusma" onClick={() => play(phrase.nl, { kind: 'sentence' })}>
+            <p className="flex items-center gap-1 text-[13px] font-extrabold text-muted"><Volume2 size={14} strokeWidth={2.6} /> Günün kalıbı</p>
+            <p className="mt-0.5 line-clamp-2 text-[15px] font-black leading-tight">{phrase.nl}</p>
+          </Mini>
         )}
       </div>
-
-      {/* Hızlı pratik: dört küçük kare */}
-      <div className="mt-4 grid grid-cols-4 gap-2.5">
-        <QuickTile icon={<Headphones size={26} />} color="text-violet-600 dark:text-violet-300" label="Dinleme" onClick={() => navigate({ name: 'listen' })} />
-        <QuickTile icon={<Ear size={26} />} color="text-sky-600 dark:text-sky-300" label="Ses ayırt et" onClick={() => navigate({ name: 'session', mode: 'pairs' })} />
-        <QuickTile icon={<Mic size={26} />} color="text-emerald-600 dark:text-emerald-300" label="Konuşma" onClick={() => navigate({ name: 'speak' })} />
-        <QuickTile icon={<TriangleAlert size={26} />} color="text-rose-500 dark:text-rose-300" label={hard ? `Zor (${hard})` : 'Zor kelimeler'} onClick={() => navigate({ name: 'session', mode: 'difficult' })} />
-      </div>
-
-      {/* Günün kalıbı */}
-      <section className="card relative mt-4 overflow-hidden p-5">
-        <p className="flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-[0.12em] text-delft-600 dark:text-delft-300">
-          <Quote size={14} fill="currentColor" /> Günün kalıbı
-        </p>
-        <div className="relative mt-3 flex items-center gap-3.5">
-          <AudioButton text={phrase.nl} opts={{ kind: 'sentence' }} size="sm" className="shrink-0" />
-          <div className="min-w-0">
-            <p className="font-display text-[21px] font-medium leading-snug">{phrase.nl}</p>
-            <p className="mt-0.5 text-[15px] text-slate-500 dark:text-slate-400">{phrase.tr}</p>
-          </div>
-        </div>
-      </section>
     </div>
   )
 }
 
-function QuickTile({ icon, color, label, onClick }: { icon: React.ReactNode; color: string; label: string; onClick: () => void }) {
+function Mini({ art, onClick, children }: { art: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className="tap card flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-[22px] px-1 py-3 text-center">
-      <span className={color}>{icon}</span>
-      <span className="text-[12.5px] font-semibold leading-tight text-slate-700 dark:text-slate-200">{label}</span>
+    <button onClick={onClick} className="tap box flex flex-col overflow-hidden text-left">
+      <span className="relative block h-[74px] short:h-[60px]">
+        <Art name={art} className="absolute left-1/2 top-[-6px] h-[84px] w-[84px] -translate-x-1/2 short:h-[70px] short:w-[70px]" />
+      </span>
+      <span className="block px-3.5 pb-3 pt-2.5">{children}</span>
     </button>
   )
 }
 
-function StepCard({ icon, tone, title, sub, cta, onClick }: { icon: React.ReactNode; tone: 'delft' | 'emerald' | 'amber'; title: string; sub: string; cta?: string; onClick?: () => void }) {
-  const Comp = onClick ? 'button' : 'div'
-  return (
-    <Comp onClick={onClick} className={cx('card flex w-full items-center gap-3.5 p-4 text-left', onClick && 'tap')}>
-      <IconBadge tone={tone}>{icon}</IconBadge>
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold">{title}</p>
-        <p className="truncate text-[14px] text-slate-500 dark:text-slate-400">{sub}</p>
-      </div>
-      {cta && (
-        <span className="flex items-center gap-1 rounded-full bg-delft-50 px-3.5 py-2 text-[14px] font-bold text-delft-700 dark:bg-delft-400/15 dark:text-delft-200">
-          {cta} <ArrowRight size={15} strokeWidth={2.5} />
-        </span>
-      )}
-    </Comp>
-  )
-}

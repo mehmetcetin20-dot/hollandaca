@@ -1,142 +1,220 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Emoji } from '../components/Emoji'
-import { ChevronLeft, ChevronRight, Search, Star, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ChevronRight, Search, Star, X } from 'lucide-react'
 import { catInfo, sentences, words, withArt, type Item, type Pos, type Sentence, type SentenceCat, type Word } from '../data'
-import { AudioButton, PageHeader, cx } from '../components/ui'
-import { navigate } from '../lib/router'
+import { Art, AudioButton, BackButton, BlueHeader, cx } from '../components/ui'
+import { navigate, type Route } from '../lib/router'
 import { isMastered } from '../lib/srs'
 import { useStore, type CardState } from '../lib/store'
 import { normalize } from '../lib/text'
 
 type Tab = 'words' | 'sentences' | 'fav'
-type PosGroup = 'all' | 'n' | 'v' | 'adj' | 'int' | 'other'
-type Status = 'all' | 'new' | 'learning' | 'solid'
+type PosGroup = 'n' | 'v' | 'adj' | 'int' | 'other'
+type Status = 'new' | 'learning' | 'solid'
 
-const posGroups: [PosGroup, string][] = [['all', 'Hepsi'], ['n', 'İsimler'], ['v', 'Fiiller'], ['adj', 'Sıfatlar'], ['int', 'Kalıplar'], ['other', 'Diğer']]
-const inGroup = (p: Pos, g: PosGroup) => g === 'all' || (g === 'other' ? !['n', 'v', 'adj', 'int'].includes(p) : p === g)
-const statusOf = (c: CardState | undefined): Exclude<Status, 'all'> => (!c ? 'new' : isMastered(c) ? 'solid' : 'learning')
+const posGroups: [PosGroup, string][] = [['n', 'İsimler'], ['v', 'Fiiller'], ['adj', 'Sıfatlar'], ['int', 'Kalıplar'], ['other', 'Diğer']]
+const inGroup = (p: Pos, g: PosGroup) => (g === 'other' ? !['n', 'v', 'adj', 'int'].includes(p) : p === g)
+const statusOf = (c: CardState | undefined): Status => (!c ? 'new' : isMastered(c) ? 'solid' : 'learning')
+const statusLabel: Record<Status, string> = { new: 'Yeni', learning: 'Öğreniyorum', solid: 'Sağlam' }
 const letterOf = (w: Word) => {
   const ch = normalize(w.nl).charAt(0).toUpperCase()
   return /[A-Z]/.test(ch) ? ch : '#'
 }
 const sortedWords = [...words].sort((a, b) => a.nl.localeCompare(b.nl, 'nl', { sensitivity: 'base' }))
+const letters = (() => {
+  const m = new Map<string, number>()
+  for (const w of sortedWords) m.set(letterOf(w), (m.get(letterOf(w)) ?? 0) + 1)
+  return [...m.entries()]
+})()
 const cats = Object.keys(catInfo) as SentenceCat[]
 
-// Ayrıntıya gidip dönünce seçimler kaybolmasın
-const memo: { tab: Tab; pos: PosGroup; status: Status; cat: SentenceCat | null } = { tab: 'words', pos: 'all', status: 'all', cat: null }
+// Listeden dönünce seçili sekme kaybolmasın
+const memo: { tab: Tab } = { tab: 'words' }
 
+/** Sözlük giriş ekranı: ara ya da bir kapıdan gir (kaydırmasız) */
 export default function Dictionary() {
   const [q, setQ] = useState('')
   const [tab, setTabS] = useState<Tab>(memo.tab)
-  const [pos, setPosS] = useState<PosGroup>(memo.pos)
-  const [status, setStatusS] = useState<Status>(memo.status)
-  const [cat, setCatS] = useState<SentenceCat | null>(memo.cat)
   const setTab = (v: Tab) => { memo.tab = v; setTabS(v) }
-  const setPos = (v: PosGroup) => { memo.pos = v; setPosS(v) }
-  const setStatus = (v: Status) => { memo.status = v; setStatusS(v) }
-  const setCat = (v: SentenceCat | null) => { memo.cat = v; setCatS(v); window.scrollTo({ top: 0 }) }
-
   const cards = useStore((s) => s.cards)
   const favs = useStore((s) => s.favorites)
   const nq = normalize(q)
-  const match = (x: Item) => !nq || normalize(x.nl).includes(nq) || normalize(x.tr).includes(nq)
 
-  // Kelimeler: filtrele → harflere göre grupla
-  const wordSections = useMemo(() => {
-    const list = sortedWords.filter((w) => inGroup(w.pos, pos) && (status === 'all' || statusOf(cards[w.id]) === status) && match(w))
-    const map = new Map<string, Word[]>()
-    for (const w of list) {
-      const k = letterOf(w)
-      if (!map.has(k)) map.set(k, [])
-      map.get(k)!.push(w)
-    }
-    return { total: list.length, groups: [...map.entries()] }
-  }, [pos, status, nq, cards]) // eslint-disable-line react-hooks/exhaustive-deps
+  const counts = useMemo(() => {
+    const c: Record<Status, number> = { new: 0, learning: 0, solid: 0 }
+    for (const w of words) c[statusOf(cards[w.id])]++
+    return c
+  }, [cards])
 
-  const posCount = (g: PosGroup) => words.filter((w) => inGroup(w.pos, g)).length
-  const sectionRefs = useRef<Record<string, HTMLElement | null>>({})
-  const stickyRef = useRef<HTMLDivElement>(null)
-  const stripRef = useRef<HTMLDivElement>(null)
-  const [active, setActive] = useState<string | null>(null)
-  const jump = (k: string) => sectionRefs.current[k]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const results = useMemo(() => {
+    if (!nq) return []
+    const m = (x: Item) => normalize(x.nl).includes(nq) || normalize(x.tr).includes(nq)
+    return [...sortedWords.filter(m), ...sentences.filter(m)].slice(0, 80)
+  }, [nq])
+  const favList = [...words, ...sentences].filter((x) => favs[x.id])
 
-  // Kaydırırken şu anki harfi bul ve şeritte görünür tut
-  useEffect(() => {
-    if (tab !== 'words') return
-    let raf = 0
-    const onScroll = () => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => {
-        const limit = (stickyRef.current?.getBoundingClientRect().bottom ?? 0) + 24
-        let cur: string | null = null
-        for (const [k] of wordSections.groups) {
-          const el = sectionRefs.current[k]
-          if (el && el.getBoundingClientRect().top <= limit) cur = k
-        }
-        setActive(cur)
-      })
-    }
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf) }
-  }, [tab, wordSections])
-  useEffect(() => {
-    if (!active) return
-    // Sadece şeridi yatay kaydır (sayfanın kaydırmasını bölmesin)
-    const strip = stripRef.current
-    const btn = strip?.querySelector<HTMLElement>(`[data-k="${active}"]`)
-    if (strip && btn) strip.scrollTo({ left: btn.offsetLeft - strip.clientWidth / 2 + btn.offsetWidth / 2, behavior: 'smooth' })
-  }, [active])
+  return (
+    <div className="animate-fade flex flex-1 flex-col">
+      <BlueHeader title="Sözlük" sub={`${words.length} kelime · ${sentences.length} cümle`} className="pb-12" />
 
-  // Cümleler
-  const sentList = sentences.filter((x) => (!cat || x.cat === cat) && match(x))
-  const favList = [...words, ...sentences].filter((x) => favs[x.id] && match(x))
+      {/* Arama */}
+      <label className="card relative z-10 -mt-7 flex h-[54px] items-center gap-2.5 rounded-full px-[18px]">
+        <Search size={20} strokeWidth={2.8} className="shrink-0 text-cobalt dark:text-delft-300" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={tab === 'sentences' ? 'Ara: goedemorgen, günaydın…' : 'Ara: koffie, kahve…'}
+          className="min-w-0 flex-1 bg-transparent text-[16px] font-bold outline-none placeholder:text-slate-400"
+        />
+        {q && (
+          <button aria-label="Aramayı temizle" onClick={() => setQ('')} className="tap -mr-2 grid h-8 w-8 place-items-center rounded-full text-slate-400">
+            <X size={18} strokeWidth={2.6} />
+          </button>
+        )}
+      </label>
+
+      {nq ? (
+        <div className="mt-4">
+          <p className="mb-2 px-1 text-[14px] font-black text-muted">{results.length ? `${results.length} sonuç` : 'Sonuç bulunamadı'}</p>
+          {results.length > 0 && <ItemList items={results} />}
+        </div>
+      ) : (
+        <>
+          {/* Sekmeler */}
+          <div className="mt-4 flex gap-1 rounded-2xl bg-[#ebedf1] p-1 dark:bg-white/5">
+            {([['words', 'Kelimeler'], ['sentences', 'Cümleler'], ['fav', 'Favoriler']] as const).map(([k, l]) => (
+              <button
+                key={k}
+                onClick={() => setTab(k)}
+                className={cx('h-[38px] flex-1 rounded-xl text-[14px] font-black', tab === k ? 'bg-white text-cobalt shadow-[0_0_0_1.5px_var(--color-line)] dark:bg-night-3 dark:text-delft-200 dark:shadow-none' : 'text-muted')}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'words' && (
+            <div className="mt-4 flex flex-1 flex-col">
+              <Label>Durumuna göre</Label>
+              <div className="grid grid-cols-3 gap-2.5">
+                {(['new', 'learning', 'solid'] as const).map((k) => (
+                  <button key={k} onClick={() => navigate({ name: 'wordlist', status: k })} className="tap card rounded-[18px] p-3 text-left">
+                    <span className={cx('block text-[22px] font-black leading-none', k === 'learning' ? 'text-tangerine-ink dark:text-orange-300' : k === 'solid' ? 'text-cobalt dark:text-delft-300' : '')}>{counts[k]}</span>
+                    <span className="mt-1 block text-[13px] font-extrabold text-muted">{statusLabel[k]}</span>
+                  </button>
+                ))}
+              </div>
+
+              <Label className="mt-[18px]">Türüne göre</Label>
+              <div className="grid grid-cols-5 gap-1.5">
+                {posGroups.map(([g, l]) => (
+                  <button key={g} onClick={() => navigate({ name: 'wordlist', pos: g })} className="tap box h-9 rounded-full px-1 text-[13px] font-extrabold">
+                    {l}
+                  </button>
+                ))}
+              </div>
+
+              <Label className="mt-[18px]">Harfe göre</Label>
+              <div
+                className="grid flex-1 grid-cols-7 gap-1.5"
+                style={{ gridTemplateRows: `repeat(${Math.ceil(letters.length / 7)}, minmax(46px, 1fr))`, maxHeight: Math.ceil(letters.length / 7) * 64 }}
+              >
+                {letters.map(([k, n]) => (
+                  <button key={k} onClick={() => navigate({ name: 'wordlist', letter: k })} className="tap box flex flex-col items-center justify-center rounded-xl">
+                    <span className="text-[18px] font-black leading-none">{k}</span>
+                    <span className="mt-0.5 text-[11px] font-extrabold text-muted">{n}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tab === 'sentences' && (
+            <div className="mt-4 flex flex-1 flex-col">
+              <Label>Konular</Label>
+              <div className="grid flex-1 grid-cols-2 gap-3" style={{ gridTemplateRows: `repeat(${Math.ceil(cats.length / 2)}, minmax(54px, 1fr))`, maxHeight: Math.ceil(cats.length / 2) * 76 }}>
+                {cats.map((c) => {
+                  const all = sentences.filter((x) => x.cat === c)
+                  const learned = all.filter((x) => cards[x.id]).length
+                  return (
+                    <button key={c} onClick={() => navigate({ name: 'wordlist', cat: c })} className="tap card flex items-center justify-between gap-2 rounded-2xl pl-3.5 pr-2.5 text-left">
+                      <span className="min-w-0">
+                        <span className="block truncate text-[14px] font-black">{catInfo[c].label}</span>
+                        <span className="block text-[12px] font-bold text-muted">{learned} / {all.length}</span>
+                      </span>
+                      <ChevronRight size={16} strokeWidth={3} className="shrink-0 text-cobalt dark:text-delft-300" />
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {tab === 'fav' && (
+            favList.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+                <Art name="lale" alt="Vazoda lale" className="h-40 w-auto short:h-28" />
+                <p className="mt-3 text-[18px] font-black">Henüz favorin yok</p>
+                <p className="mt-1 text-[15px] font-bold text-muted">Bir kelimede yıldıza dokun, burada toplansın.</p>
+              </div>
+            ) : (
+              <div className="mt-4"><ItemList items={favList} /></div>
+            )
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function Label({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <p className={cx('mb-2 ml-0.5 text-[14px] font-black', className)}>{children}</p>
+}
+
+/** Bir kapıdan girilen liste: harf, tür, durum ya da konu */
+export function WordList({ route }: { route: Extract<Route, { name: 'wordlist' }> }) {
+  const cards = useStore((s) => s.cards)
+  const favs = useStore((s) => s.favorites)
+  const [letter, setLetter] = useState(route.letter)
+
+  let title = ''
+  let items: Item[] = []
+  if (letter) {
+    title = `${letter} ile başlayanlar`
+    items = sortedWords.filter((w) => letterOf(w) === letter)
+  } else if (route.pos) {
+    title = posGroups.find(([g]) => g === route.pos)?.[1] ?? 'Kelimeler'
+    items = sortedWords.filter((w) => inGroup(w.pos, route.pos as PosGroup))
+  } else if (route.status) {
+    const st = route.status as Status
+    title = st === 'new' ? 'Yeni kelimeler' : st === 'learning' ? 'Öğrendiğin kelimeler' : 'Sağlam kelimeler'
+    items = sortedWords.filter((w) => statusOf(cards[w.id]) === st)
+  } else if (route.cat) {
+    const c = route.cat as SentenceCat
+    title = catInfo[c]?.label ?? 'Cümleler'
+    items = sentences.filter((x) => x.cat === c)
+  } else if (route.fav) {
+    title = 'Favoriler'
+    items = [...words, ...sentences].filter((x) => favs[x.id])
+  }
+  const noun = items[0]?.kind === 'sentence' ? 'cümle' : 'kelime'
 
   return (
     <div className="animate-fade">
-      <PageHeader eyebrow={`${words.length} kelime · ${sentences.length} cümle`} title="Sözlük" />
-
-      <div ref={stickyRef} className="sticky top-0 z-10 -mx-5 mt-3 bg-cream/[0.97] px-5 pb-3 pt-2 dark:bg-night/[0.97]" style={{ paddingTop: 'max(env(safe-area-inset-top), 0.5rem)' }}>
-        <div className="relative">
-          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-delft-500" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={tab === 'sentences' ? 'Ara: goedemorgen, günaydın…' : 'Ara: koffie, kahve…'}
-            className="h-14 w-full rounded-[20px] bg-white pl-12 pr-11 text-[16px] shadow-[0_14px_30px_-18px_rgba(33,76,169,0.55)] outline-none ring-1 ring-delft-900/[0.06] placeholder:text-slate-400 focus:ring-2 focus:ring-delft-500 dark:bg-night-2 dark:ring-white/10"
-          />
-          {q && (
-            <button aria-label="Aramayı temizle" onClick={() => setQ('')} className="tap absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-slate-400 hover:bg-slate-900/5">
-              <X size={18} />
-            </button>
-          )}
+      <div className="pt-safe sticky top-0 z-10 -mx-4 bg-white/[0.97] px-4 pb-2 dark:bg-night/[0.97]">
+        <div className="flex items-center gap-3 pt-2">
+          <BackButton />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[24px] font-black leading-tight">{title}</p>
+            <p className="text-[14px] font-bold text-muted">{items.length} {noun}</p>
+          </div>
         </div>
-
-        {/* Sekmeler */}
-        <div className="mt-3 grid grid-cols-3 gap-1 rounded-2xl bg-slate-900/[0.05] p-1 dark:bg-white/5">
-          {([['words', 'Kelimeler'], ['sentences', 'Cümleler'], ['fav', 'Favoriler']] as const).map(([k, l]) => (
-            <button
-              key={k}
-              onClick={() => setTab(k)}
-              className={cx('tap rounded-xl py-2 text-[14px] font-bold transition', tab === k ? 'bg-white text-delft-700 shadow-sm dark:bg-night-3 dark:text-delft-200' : 'text-slate-500')}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
-
-        {/* Kelimeler: harf şeridi */}
-        {tab === 'words' && wordSections.groups.length > 1 && (
-          <div ref={stripRef} className="scrollbar-none -mx-5 mt-3 flex gap-1 overflow-x-auto px-5">
-            {wordSections.groups.map(([k]) => (
+        {letter && (
+          <div className="scrollbar-none -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1">
+            {letters.map(([k]) => (
               <button
                 key={k}
-                data-k={k}
-                onClick={() => jump(k)}
-                className={cx(
-                  'tap font-display grid h-9 min-w-9 shrink-0 place-items-center rounded-xl text-[17px] font-semibold transition-colors',
-                  active === k ? 'bg-gradient-to-b from-delft-500 to-delft-700 text-white shadow-[0_6px_14px_-6px_rgba(42,75,209,0.8)]' : 'bg-white text-delft-700 ring-1 ring-slate-900/[0.07] dark:bg-night-2 dark:text-delft-200 dark:ring-white/10',
-                )}
+                onClick={() => { setLetter(k); window.scrollTo({ top: 0 }) }}
+                className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[17px] font-black', k === letter ? 'bg-cobalt text-white' : 'box')}
               >
                 {k}
               </button>
@@ -144,163 +222,46 @@ export default function Dictionary() {
           </div>
         )}
       </div>
-
-      {/* ---------------- KELİMELER ---------------- */}
-      {tab === 'words' && (
-        <>
-          {/* Tek satır filtre: kelime türü | öğrenme durumu */}
-          <div className="scrollbar-none -mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1">
-            {posGroups.map(([g, l]) => (
-              <Chip key={g} active={pos === g} onClick={() => setPos(g)}>
-                {l}{g !== 'all' && <span className={cx('ml-1 text-[12px]', pos === g ? 'text-white/75' : 'text-slate-400')}>{posCount(g)}</span>}
-              </Chip>
-            ))}
-            <span className="mx-1 h-6 w-px shrink-0 bg-slate-900/10 dark:bg-white/15" />
-            {([['new', 'Yeni', 'bg-slate-300 dark:bg-white/30'], ['learning', 'Öğreniliyor', 'bg-amber-400'], ['solid', 'Sağlam', 'bg-emerald-500']] as const).map(([k, l, dot]) => (
-              <Chip key={k} active={status === k} onClick={() => setStatus(status === k ? 'all' : k)}>
-                <span className={cx('mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-[1px]', dot, status === k && 'ring-2 ring-white/80')} />
-                {l}
-              </Chip>
-            ))}
-          </div>
-          <p className="mt-3 px-1 text-[13px] font-semibold text-slate-500">{wordSections.total} kelime{status !== 'all' || pos !== 'all' ? ' · filtreli' : ''}</p>
-
-          {wordSections.total === 0 && <Empty text="Bu filtrelerle kelime bulunamadı." />}
-
-          {wordSections.groups.map(([k, list]) => (
-            <section
-              key={k}
-              ref={(el) => { sectionRefs.current[k] = el }}
-              className="mt-4 scroll-mt-48"
-              // Ekran dışındaki harf bölümleri çizilmez (500 satır zayıf telefonda yavaşlatıyordu)
-              style={{ contentVisibility: 'auto', containIntrinsicSize: `auto ${list.length * 73 + 40}px` }}
-            >
-              <div className="mb-2 flex items-baseline gap-2 px-1">
-                <span className="font-display text-[26px] font-semibold leading-none text-delft-700 dark:text-delft-300">{k}</span>
-                <span className="text-[13px] font-semibold text-slate-400">{list.length}</span>
-              </div>
-              <div className="card divide-y divide-slate-900/5 overflow-hidden dark:divide-white/5">
-                {list.map((w) => <Row key={w.id} it={w} c={cards[w.id]} fav={!!favs[w.id]} />)}
-              </div>
-            </section>
-          ))}
-        </>
-      )}
-
-      {/* ---------------- CÜMLELER ---------------- */}
-      {tab === 'sentences' && !cat && !nq && (
-        <div className="mt-1 grid grid-cols-2 gap-3">
-          {cats.map((c) => {
-            const all = sentences.filter((x) => x.cat === c)
-            const learned = all.filter((x) => cards[x.id]).length
-            return (
-              <button key={c} onClick={() => setCat(c)} className="tap card flex flex-col items-start p-4 text-left">
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-delft-50 to-delft-100 text-[26px] ring-1 ring-delft-200/60 dark:from-white/10 dark:to-white/5 dark:ring-white/10"><Emoji e={catInfo[c].emoji} /></span>
-                <p className="mt-3 text-[15px] font-bold leading-snug">{catInfo[c].label}</p>
-                <p className="mt-0.5 text-[13px] text-slate-500">{learned} / {all.length} öğrenildi</p>
-                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-900/[0.07] dark:bg-white/10">
-                  <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600" style={{ width: `${(learned / all.length) * 100}%` }} />
-                </div>
-              </button>
-            )
-          })}
-        </div>
-      )}
-
-      {tab === 'sentences' && cat && (
-        <div className="mt-1">
-          <button onClick={() => setCat(null)} className="tap -ml-1 flex items-center gap-1 rounded-full px-2 py-1 text-[14px] font-bold text-delft-600 dark:text-delft-300">
-            <ChevronLeft size={18} /> Tüm konular
-          </button>
-          <div className="mt-2 flex items-center gap-3 px-1">
-            <span className="text-[30px]"><Emoji e={catInfo[cat].emoji} /></span>
-            <div>
-              <h2 className="font-display text-[26px] font-semibold leading-tight">{catInfo[cat].label}</h2>
-              <p className="text-[13px] text-slate-500">{sentList.length} cümle</p>
-            </div>
-          </div>
-          {sentList.length === 0 ? <Empty text="Bu konuda aramana uyan cümle yok." /> : (
-            <div className="card mt-4 divide-y divide-slate-900/5 overflow-hidden dark:divide-white/5">
-              {sentList.map((x) => <Row key={x.id} it={x} c={cards[x.id]} fav={!!favs[x.id]} />)}
-            </div>
-          )}
-        </div>
-      )}
-
-      {tab === 'sentences' && !cat && nq && (
-        sentList.length === 0 ? <Empty text="Cümle bulunamadı." /> : (
-          cats.map((c) => {
-            const list = sentList.filter((x) => x.cat === c)
-            if (!list.length) return null
-            return (
-              <section key={c} className="mt-5">
-                <p className="mb-2 px-1 text-[13px] font-bold uppercase tracking-[0.12em] text-slate-500"><Emoji e={catInfo[c].emoji} /> {catInfo[c].label}</p>
-                <div className="card divide-y divide-slate-900/5 overflow-hidden dark:divide-white/5">
-                  {list.map((x) => <Row key={x.id} it={x} c={cards[x.id]} fav={!!favs[x.id]} />)}
-                </div>
-              </section>
-            )
-          })
-        )
-      )}
-
-      {/* ---------------- FAVORİLER ---------------- */}
-      {tab === 'fav' && (
-        favList.length === 0 ? (
-          <Empty text={nq ? 'Favorilerde sonuç yok.' : 'Henüz favori yok. Bir kelimeye dokunup sağ üstteki ⭐ ile ekleyebilirsin.'} />
-        ) : (
-          <div className="card mt-1 divide-y divide-slate-900/5 overflow-hidden dark:divide-white/5">
-            {favList.map((x) => <Row key={x.id} it={x} c={cards[x.id]} fav />)}
-          </div>
-        )
+      {items.length === 0 ? (
+        <p className="mt-12 px-6 text-center font-bold text-muted">Burada henüz bir şey yok.</p>
+      ) : (
+        <div className="mt-2"><ItemList items={items} /></div>
       )}
     </div>
   )
 }
 
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function ItemList({ items }: { items: Item[] }) {
+  const cards = useStore((s) => s.cards)
+  const favs = useStore((s) => s.favorites)
   return (
-    <button
-      onClick={onClick}
-      className={cx(
-        'tap shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-bold',
-        active ? 'bg-gradient-to-b from-[#2b59c3] to-delft-800 text-white shadow-[0_8px_16px_-8px_rgba(28,61,136,0.9)]' : 'bg-white text-slate-600 shadow-[0_6px_14px_-10px_rgba(33,76,169,0.4)] ring-1 ring-delft-900/[0.06] dark:bg-night-2 dark:text-slate-300 dark:ring-white/10',
-      )}
-    >
-      {children}
-    </button>
+    <div className="divide-y-[1.5px] divide-[#e8eaef] dark:divide-white/[0.07]">
+      {items.map((it) => <Row key={it.id} it={it} c={cards[it.id]} fav={!!favs[it.id]} />)}
+    </div>
   )
 }
 
 function Row({ it, c, fav }: { it: Word | Sentence; c: CardState | undefined; fav: boolean }) {
   const st = statusOf(c)
   return (
-    <div role="button" tabIndex={0} onClick={() => navigate({ name: 'item', id: it.id })} className="flex cursor-pointer items-center gap-3 px-4 py-3.5 active:bg-slate-900/5 dark:active:bg-white/5">
-      {it.kind === 'word' && (
-        <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-delft-50 text-[22px] dark:bg-white/5">
-          <Emoji e={it.emoji} />
-          {st !== 'new' && (
-            <span
-              className={cx('absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-white dark:ring-night-2', st === 'solid' ? 'bg-emerald-500' : 'bg-amber-400')}
-              title={st === 'solid' ? 'Sağlam' : 'Öğreniliyor'}
-            />
-          )}
-        </span>
-      )}
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => navigate({ name: 'item', id: it.id })}
+      className="flex min-h-14 cursor-pointer items-center gap-3 px-1 py-2.5 active:bg-mist dark:active:bg-white/5"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 60px' }}
+    >
       <div className="min-w-0 flex-1">
-        <p className={cx(it.kind === 'word' ? 'font-display truncate text-[19px] font-semibold leading-tight' : 'text-[16px] font-semibold leading-snug')}>{it.kind === 'word' ? withArt(it) : it.nl}</p>
-        <p className={cx('text-[14px] text-slate-500 dark:text-slate-400', it.kind === 'word' ? 'mt-0.5 truncate' : 'mt-0.5 leading-snug')}>{it.tr}</p>
+        <p className={cx('font-black', it.kind === 'word' ? 'truncate text-[17px]' : 'text-[16px] leading-snug')}>
+          {it.kind === 'word' ? withArt(it) : it.nl}
+        </p>
+        <p className={cx('text-[14px] font-bold text-muted', it.kind === 'word' ? 'truncate' : 'leading-snug')}>{it.tr}</p>
       </div>
-      {fav && <Star size={16} className="shrink-0 fill-amber-400 text-amber-400" />}
-      {it.kind === 'sentence' && st !== 'new' && (
-        <span className={cx('h-2.5 w-2.5 shrink-0 rounded-full', st === 'solid' ? 'bg-emerald-500' : 'bg-amber-400')} title={st === 'solid' ? 'Sağlam' : 'Öğreniliyor'} />
+      {fav && <Star size={16} className="shrink-0 fill-tangerine text-tangerine" />}
+      {st !== 'new' && (
+        <span className={cx('h-2.5 w-2.5 shrink-0 rounded-full', st === 'solid' ? 'bg-cobalt' : 'bg-tangerine')} title={statusLabel[st]} />
       )}
       <AudioButton text={it.nl} opts={{ kind: it.kind }} size="sm" />
-      {it.kind === 'word' && <ChevronRight size={16} className="-ml-1 shrink-0 text-slate-300 dark:text-slate-600" />}
     </div>
   )
-}
-
-function Empty({ text }: { text: string }) {
-  return <p className="mt-10 px-6 text-center text-slate-500">{text}</p>
 }

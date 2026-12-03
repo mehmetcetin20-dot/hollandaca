@@ -12,7 +12,7 @@ const avatarSrc = (id: string) => `${import.meta.env.BASE_URL}avatars/${id}.svg`
 export function Avatar({ size = 48, ring = 3, className }: { size?: number; ring?: number; className?: string }) {
   const name = useStore((s) => s.settings.name)
   const avatar = useStore((s) => s.settings.avatar)
-  const style = { width: size, height: size, boxShadow: `0 0 0 ${ring}px var(--avatar-ring, #fff), 0 10px 22px -10px rgba(28,61,136,0.8)` }
+  const style = { width: size, height: size, boxShadow: `0 0 0 ${ring}px var(--avatar-ring, #fff)` }
   if (avatar.startsWith('data:image/')) {
     return <img src={avatar} alt="Profil fotoğrafı" style={style} className={cx('shrink-0 rounded-full object-cover', className)} />
   }
@@ -21,13 +21,13 @@ export function Avatar({ size = 48, ring = 3, className }: { size?: number; ring
   }
   if (avatar.startsWith('emoji:')) {
     return (
-      <span style={{ ...style, fontSize: size * 0.56 }} className={cx('grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-delft-50 to-delft-200 dark:from-delft-800 dark:to-delft-950', className)}>
+      <span style={{ ...style, fontSize: size * 0.56 }} className={cx('grid shrink-0 place-items-center rounded-full bg-mist dark:bg-night-3', className)}>
         <Emoji e={avatar.slice(6)} className="h-[1.15em] w-[1.15em] align-middle" />
       </span>
     )
   }
   return (
-    <span style={{ ...style, fontSize: size * 0.44 }} className={cx('font-display grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-delft-500 to-delft-800 font-semibold text-white', className)}>
+    <span style={{ ...style, fontSize: size * 0.44 }} className={cx('grid shrink-0 place-items-center rounded-full bg-cobalt font-black text-white', className)}>
       {(name || 'N').charAt(0).toLocaleUpperCase('tr')}
     </span>
   )
@@ -59,13 +59,13 @@ export function AvatarPicker({ open, onClose }: { open: boolean; onClose: () => 
 
   return (
     <Sheet open={open} onClose={onClose}>
-      <h2 className="font-display text-[26px] font-semibold">Profil resmi</h2>
-      <p className="mt-1 text-[15px] text-slate-500 dark:text-slate-400">Fotoğraf sadece bu telefonda saklanır, hiçbir yere gönderilmez.</p>
+      <h2 className="text-[26px] font-black">Profil resmi</h2>
+      <p className="mt-1 text-[15px] font-bold text-muted">Fotoğraf sadece bu telefonda saklanır, hiçbir yere gönderilmez.</p>
 
-      <button onClick={() => fileRef.current?.click()} className="tap mt-5 flex w-full items-center gap-3.5 rounded-[20px] bg-delft-50 p-4 text-left ring-1 ring-delft-100 dark:bg-white/5 dark:ring-white/10">
-        <span className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-b from-[#2b59c3] to-delft-800 text-white"><Camera size={22} /></span>
+      <button onClick={() => fileRef.current?.click()} className="tap mt-5 flex w-full items-center gap-3.5 card p-4 text-left">
+        <span className="grid h-12 w-12 place-items-center rounded-full bg-cobalt text-white"><Camera size={22} /></span>
         <div>
-          <p className="font-semibold">Fotoğraf seç</p>
+          <p className="font-black">Fotoğraf seç</p>
           <p className="text-[14px] text-slate-500 dark:text-slate-400">Galeriden ya da kamerayla</p>
         </div>
       </button>
@@ -88,7 +88,7 @@ export function AvatarPicker({ open, onClose }: { open: boolean; onClose: () => 
       />
       {err && <p className="mt-2 text-[14px] font-medium text-rose-600">{err}</p>}
 
-      <p className="mt-6 px-1 text-[13px] font-bold uppercase tracking-[0.12em] text-slate-400">Ya da bir avatar seç</p>
+      <p className="mt-6 px-1 text-[14px] font-black text-muted">Ya da bir avatar seç</p>
       <div className="mt-3 grid grid-cols-4 gap-3">
         {AVATARS.map((a) => {
           const on = avatar === `avatar:${a}`
@@ -97,10 +97,10 @@ export function AvatarPicker({ open, onClose }: { open: boolean; onClose: () => 
               key={a}
               onClick={() => pick(`avatar:${a}`)}
               aria-label={`Avatar ${a.slice(1)}`}
-              className={cx('tap relative aspect-square rounded-full shadow-[0_8px_18px_-12px_rgba(33,76,169,0.6)] ring-1 ring-delft-900/[0.06]', on && 'ring-[3px] ring-delft-600 ring-offset-2 ring-offset-white dark:ring-delft-300 dark:ring-offset-night-2')}
+              className={cx('tap relative aspect-square rounded-full ring-[1.5px] ring-line dark:ring-white/10', on && 'ring-[3px] ring-cobalt ring-offset-2 ring-offset-white dark:ring-delft-300 dark:ring-offset-night-2')}
             >
               <img src={avatarSrc(a)} alt="" className="h-full w-full rounded-full object-cover" />
-              {on && <span className="absolute -right-0.5 -top-0.5 grid h-6 w-6 place-items-center rounded-full bg-delft-600 text-white"><Check size={14} strokeWidth={3} /></span>}
+              {on && <span className="absolute -right-0.5 -top-0.5 grid h-6 w-6 place-items-center rounded-full bg-cobalt text-white"><Check size={14} strokeWidth={3} /></span>}
             </button>
           )
         })}

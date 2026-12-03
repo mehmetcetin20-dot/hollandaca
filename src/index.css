@@ -1,44 +1,67 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/fraunces/soft.css';
+@import '@fontsource-variable/nunito';
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Kısa ekranlı telefonlar (iPhone SE vb.): başlık bandı ve boşluklar küçülür */
+@custom-variant short (@media (max-height: 720px));
 
+/*
+  RISO TASARIM SİSTEMİ (2026-12)
+  - Zemin tamamen beyaz. Kartlar beyaz: ince gri kenar + altta 4 px düz gölge (bulanık gölge yok).
+  - 2 renk: kobalt mavi + az miktarda turuncu. Yeşil/kırmızı sadece alıştırma geri bildiriminde.
+  - Mavi başlık bantlarında baskı dokusu (grain) ve dalgalı alt kenar (kanal suyu).
+  - Yazı: Nunito, kalın (800–900 başlık, 600–700 metin). Degrade yok.
+  - Çizimler public/img/r-*.webp (şeffaf zemin). 3D emojiler sadece kelime resmi olarak.
+*/
 @theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+  --font-sans: 'Nunito Variable', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
 
-  /* Delft mavisi (2026-12 tasarımı: #3977F5 parlak, #214CA9 koyu, #14264B lacivert) */
-  --color-delft-50: #eef4ff;
-  --color-delft-100: #dde8ff;
-  --color-delft-200: #bfd3fe;
-  --color-delft-300: #93b5fb;
-  --color-delft-400: #6596f8;
-  --color-delft-500: #3977f5;
-  --color-delft-600: #2c5fd8;
-  --color-delft-700: #214ca9;
-  --color-delft-800: #1c3d88;
-  --color-delft-900: #14264b;
-  --color-delft-950: #0d1a36;
+  /* Ana renkler */
+  --color-cobalt: #1e4fd8;
+  --color-cobalt-dark: #1640b4;
+  --color-cobalt-soft: #3d69e8; /* mavi bant üstündeki düğmeler */
+  --color-ink: #102457;
+  --color-muted: #4a5577;
+  --color-line: #e2e5eb;
+  --color-mist: #eef3ff;
+  --color-mist-2: #dce7ff;
+  --color-sky-line: #b9caf5;
+  --color-tangerine: #ff7a1a;
+  --color-tangerine-soft: #ffe7d6;
+  --color-tangerine-ink: #b4470f;
 
-  /* Yazılar: siyah yerine lacivert tonlu gri */
-  --color-slate-500: #66718d;
-  --color-slate-600: #4b5878;
-  --color-slate-700: #364668;
-  --color-slate-800: #24365c;
-  --color-slate-900: #14264b;
+  /* Eski "delft" sınıfları aynı kobalt ailesine bağlı (tek renk ailesi) */
+  --color-delft-50: #eef3ff;
+  --color-delft-100: #dce7ff;
+  --color-delft-200: #c3d4fd;
+  --color-delft-300: #9db6f7;
+  --color-delft-400: #5f86f0;
+  --color-delft-500: #2f5fe0;
+  --color-delft-600: #1e4fd8;
+  --color-delft-700: #1a45c0;
+  --color-delft-800: #163a9e;
+  --color-delft-900: #102457;
+  --color-delft-950: #0b1a40;
 
-  /* Açık zemin: kırık beyazdan buz mavisine geçen yumuşak ton */
-  --color-cream: #f5f8fe;
-  --color-night: #0a0d18;
-  --color-night-2: #121829;
-  --color-night-3: #1b2338;
+  /* Yazı grileri: lacivert tonlu */
+  --color-slate-300: #c9cfdc;
+  --color-slate-400: #8a93ab;
+  --color-slate-500: #5c6785;
+  --color-slate-600: #4a5577;
+  --color-slate-700: #34406a;
+  --color-slate-800: #1f2d5e;
+  --color-slate-900: #102457;
+
+  --color-cream: #ffffff;
+  --color-night: #0b1122;
+  --color-night-2: #141c33;
+  --color-night-3: #1d2744;
 
   --animate-pop: pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
   --animate-shake: shake 0.4s ease-in-out;
   --animate-rise: rise 0.35s ease-out both;
   --animate-fade: fade 0.25s ease-out both;
-  --animate-float: float 5s ease-in-out infinite;
   --animate-spin-slow: spin 16s linear infinite;
 
   @keyframes pop {
@@ -58,10 +81,6 @@
     0% { opacity: 0; }
     100% { opacity: 1; }
   }
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
-  }
 }
 
 @layer base {
@@ -70,29 +89,18 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-cream text-slate-900 antialiased dark:bg-night dark:text-slate-100;
-    font-feature-settings: 'cv11', 'ss01';
+    @apply bg-white text-ink antialiased dark:bg-night dark:text-slate-100;
+    font-weight: 600;
     overscroll-behavior-y: none;
   }
-  /* Zemin gradyanı ayrı, sabit bir katmanda: "background-attachment: fixed" zayıf Android
-     telefonlarda her kaydırmada tüm sayfayı yeniden çizdiriyordu. */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    transform: translateZ(0);
-    background: linear-gradient(180deg, #fbfcff 0%, #f3f6fd 38%, #e9f0fc 100%);
-  }
-  /* Profil resminin çevresindeki halka zemin rengiyle aynı olsun */
-  .dark { --avatar-ring: #121829; }
-  /* Gece: koyu lacivert, üstte mavi, altta hafif turkuaz ışık */
-  .dark body::before {
-    background:
-      radial-gradient(120% 55% at 100% -10%, rgb(59 99 236 / 0.22), transparent 60%),
-      radial-gradient(100% 50% at 0% 110%, rgb(20 184 166 / 0.10), transparent 60%),
-      #0a0d18;
+  /* Karanlık tema: parlak kobalt lacivert zeminde neon gibi durmasın, tonu koyulaşır */
+  .dark {
+    --avatar-ring: #141c33;
+    --color-cobalt: #2b4fae;
+    --color-cobalt-dark: #182e6a;
+    --color-cobalt-soft: #3a5ebd;
+    --color-tangerine: #f0751f;
+    --color-line: #263050;
   }
   button {
     cursor: pointer;
@@ -109,10 +117,11 @@
   }
 }
 
+/* Başlık yazısı: her yerde aynı kalın Nunito */
 @utility font-display {
   font-family: var(--font-display);
-  font-variation-settings: 'SOFT' 100;
-  letter-spacing: -0.02em;
+  font-weight: 900 !important;
+  letter-spacing: -0.01em;
 }
 @utility pt-safe {
   padding-top: max(env(safe-area-inset-top), 0.75rem);
@@ -120,41 +129,49 @@
 @utility pb-safe {
   padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
 }
+
+/* Kart: beyaz, ince kenar, altta düz gölge */
 @utility card {
-  @apply rounded-[26px] bg-white shadow-[0_1px_2px_rgba(20,38,75,0.04),0_14px_34px_-18px_rgba(33,76,169,0.28)] ring-1 ring-delft-900/[0.05] dark:bg-night-2 dark:ring-white/[0.07] dark:shadow-[0_12px_32px_-16px_rgba(0,0,0,0.6)];
+  @apply rounded-[20px] bg-white shadow-[0_0_0_1.5px_var(--color-line),0_4px_0_var(--color-line)] dark:bg-night-2 dark:shadow-[0_0_0_1.5px_rgb(255_255_255/0.08),0_4px_0_rgb(0_0_0/0.35)];
 }
+/* Gölgesiz, sadece kenarlı kutu */
+@utility box {
+  @apply rounded-[16px] bg-white shadow-[inset_0_0_0_1.5px_var(--color-line)] dark:bg-night-2 dark:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.08)];
+}
+/* Basınca hafifçe aşağı iner (düz gölge "basılı" hissi) */
 @utility tap {
-  @apply transition active:scale-[0.97];
+  @apply transition-transform duration-100 active:translate-y-[2px];
 }
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
 }
 
-/* Delft çini deseni (koyu zemin üstüne beyaz çizgi) */
-@utility tiles {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M32 14c5 7 5 12 0 18-5-6-5-11 0-18zM32 50c-5-7-5-12 0-18 5 6 5 11 0 18zM14 32c7-5 12-5 18 0-6 5-11 5-18 0zM50 32c-7 5-12 5-18 0 6-5 11-5 18 0z'/%3E%3Ccircle cx='32' cy='32' r='2.4'/%3E%3Cpath d='M0 8a8 8 0 0 0 8-8M56 0a8 8 0 0 0 8 8M64 56a8 8 0 0 0-8 8M8 64a8 8 0 0 0-8-8'/%3E%3Cpath d='M0 32h4M60 32h4M32 0v4M32 60v4' /%3E%3C/g%3E%3C/svg%3E");
-  background-size: 64px 64px;
-}
-/* Açık zemin üstüne mavi çizgi */
-@utility tiles-delft {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%232a4bd1' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M32 14c5 7 5 12 0 18-5-6-5-11 0-18zM32 50c-5-7-5-12 0-18 5 6 5 11 0 18zM14 32c7-5 12-5 18 0-6 5-11 5-18 0zM50 32c-7 5-12 5-18 0 6-5 11-5 18 0z'/%3E%3Ccircle cx='32' cy='32' r='2.4'/%3E%3Cpath d='M0 8a8 8 0 0 0 8-8M56 0a8 8 0 0 0 8 8M64 56a8 8 0 0 0-8 8M8 64a8 8 0 0 0-8-8'/%3E%3Cpath d='M0 32h4M60 32h4M32 0v4M32 60v4' /%3E%3C/g%3E%3C/svg%3E");
-  background-size: 64px 64px;
+/* Mavi riso bandı: düz kobalt + baskı dokusu */
+@utility riso {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--color-cobalt);
+  color: #fff;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+    mix-blend-mode: multiply;
+    opacity: 0.35;
+  }
 }
 
-/* Mavi "kahraman" yüzey: degrade + çini + ışık */
-@utility hero {
-  @apply relative isolate overflow-hidden text-white;
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgb(101 150 248 / 0.55), transparent 55%),
-    linear-gradient(150deg, #3977f5 0%, #214ca9 55%, #14264b 100%);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.15) inset, 0 22px 44px -22px rgb(33 76 169 / 0.75);
-  .dark & {
-    background:
-      radial-gradient(120% 90% at 100% 0%, rgb(101 150 248 / 0.45), transparent 55%),
-      linear-gradient(150deg, #2c5fd8 0%, #214ca9 50%, #14264b 100%);
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.10) inset, 0 22px 44px -22px rgb(0 0 0 / 0.8);
-  }
+/* Kartpostal pulu: turuncu, içte noktalı çerçeve */
+@utility stamp {
+  background: var(--color-tangerine);
+  color: #fff;
+  outline: 3px dotted #fff;
+  outline-offset: -6px;
 }
 
 /* Oransal ölçekleme (main.tsx): sayfa 'zoom' ile ölçeklenince ekran yüksekliğine bağlı
@@ -162,11 +179,22 @@
 .min-h-dvh {
   min-height: calc(100dvh / var(--z, 1));
 }
+.h-dvh {
+  height: calc(100dvh / var(--z, 1));
+}
 .max-h-\[88vh\] {
   max-height: calc(88vh / var(--z, 1));
 }
 
-/* Karanlıkta ikincil gri yazılar biraz daha açık: okunurluk */
 .dark .text-slate-500 {
   color: var(--color-slate-400);
+}
+.dark .text-muted {
+  color: var(--color-slate-400);
+}
+.dark .text-ink { color: #e8ecf8; }
+
+/* Alt menünün yüksekliği (içerik bunun 16 px üstünde biter) */
+:root {
+  --nav-h: calc(62px + max(env(safe-area-inset-bottom), 6px));
 }
