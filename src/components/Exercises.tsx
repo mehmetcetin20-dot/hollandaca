@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Emoji } from './Emoji'
 import { createPortal } from 'react-dom'
-import { ArrowRight, Check, ChevronDown, Mic, Pause, PenLine, Play, RotateCcw, Square, Video as Youtube, Volume2, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, ChevronRight, Mic, Pause, PenLine, Play, RotateCcw, Square, Video as Youtube, Volume2, X } from 'lucide-react'
 import { catInfo, getItem, posLabel, withArt, words, type Item } from '../data'
 import { lessons, minimalPairs } from '../data/lessons'
 import { haptic, play, sfx } from '../lib/audio'
+import { dayIntro } from '../lib/intro'
 import type { Ex } from '../lib/exercises'
 import { setState, useStore } from '../lib/store'
 import { checkTyped, normalize, shuffle, similarity, tokenize } from '../lib/text'
@@ -80,6 +81,138 @@ function useChoice(correctId: string, onAnswer: ExProps['onAnswer']) {
   const stateOf = (id: string): 'right' | 'wrong' | 'dim' | undefined =>
     !chosen ? undefined : id === correctId ? 'right' : id === chosen ? 'wrong' : 'dim'
   return { chosen, choose, stateOf }
+}
+
+/**
+  Uzun bilgi sayfalarının altındaki sabit buton: sayfanın sonu görünene kadar "Devamını oku"
+  der ve aşağı kaydırır; sonuna gelince "Derse geç" olur. Bilgiler atlanmasın diye.
+*/
+function ReadOn({ onNext, label = 'Derse geç' }: { onNext: () => void; label?: string }) {
+  const endRef = useRef<HTMLDivElement>(null)
+  const [atEnd, setAtEnd] = useState(false)
+  useEffect(() => {
+    const el = endRef.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setAtEnd(true) }, { rootMargin: '0px 0px -90px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <>
+      <div ref={endRef} className="h-px" />
+      <div className="sticky bottom-0 z-10 -mx-4 mt-auto bg-gradient-to-t from-white from-75% to-transparent px-4 pt-6 dark:from-night" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 16px)' }}>
+        {atEnd ? (
+          <Button className="w-full" onClick={onNext}>{label}</Button>
+        ) : (
+          <Button className="w-full" onClick={() => window.scrollBy({ top: window.innerHeight * 0.6, behavior: 'smooth' })}>
+            Devamını oku <ChevronDown size={20} strokeWidth={2.8} />
+          </Button>
+        )}
+      </div>
+    </>
+  )
+}
+
+// ---------------- Günün ön bilgisi ----------------
+export function DayIntro({ day, onNext }: { day: number; onNext: () => void }) {
+  const pace = useStore((s) => s.settings.pace)
+  const d = useMemo(() => dayIntro(day, pace), [day, pace])
+  const [lesson, setLesson] = useState(false)
+  const p = d.plan
+  return (
+    <div className="animate-rise flex flex-1 flex-col">
+      <div><Eyebrow>Başlamadan önce · Gün {day}</Eyebrow></div>
+      <h1 className="text-[28px] font-black leading-tight">
+        Bugün {p.words.length} kelime{p.sentences.length ? `, ${p.sentences.length} cümle` : ''}
+      </h1>
+
+      <div className="card mt-4 divide-y-[1.5px] divide-[#eef0f4] overflow-hidden dark:divide-white/5">
+        {p.words.map((w) => (
+          <div key={w.id} className="flex items-center gap-3 py-2 pl-2.5 pr-3.5">
+            <AudioButton text={w.nl} opts={{ kind: 'word' }} size="sm" />
+            <span className="w-7 shrink-0 text-center text-[20px]"><Emoji e={w.emoji} /></span>
+            <span className="min-w-0 flex-1 text-[17px] font-black">
+              {w.art && w.pos === 'n' && <span className="font-extrabold text-muted">{w.art} </span>}
+              {w.nl}
+            </span>
+            <span className="max-w-[45%] truncate text-right text-[15px] font-bold text-muted">{w.tr.split(';')[0]}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3 space-y-3">
+        {d.tips.map((tip) => (
+          <Note key={tip.title} label={`Okunuş ipucu · ${tip.title}`}>
+            {tip.text}{' '}
+            {tip.examples.map((w, i) => (
+              <span key={w.id}>
+                {i > 0 && ', '}
+                <b className="font-black text-ink dark:text-white">{w.nl}</b> {w.say && <Say text={w.say} />}
+              </span>
+            ))}
+          </Note>
+        ))}
+
+        {(d.het.length > 0 || d.de.length > 0) && (
+          <Note label="de mi het mi?">
+            {d.het.length === 0 ? (
+              <>Bugünkü isimlerin hepsi <b className="font-black text-ink dark:text-white">de</b>.</>
+            ) : d.de.length === 0 ? (
+              <>Bugünkü isimlerin hepsi <b className="font-black text-ink dark:text-white">het</b>: {d.het.map((w) => w.nl).join(', ')}.</>
+            ) : (
+              <>
+                {d.het.map((w, i) => <span key={w.id}>{i > 0 && ', '}<b className="font-black text-ink dark:text-white">het {w.nl}</b></span>)}
+                . Diğer {d.de.length === 1 ? 'isim' : `${d.de.length} isim`} <b className="font-black text-ink dark:text-white">de</b>.
+              </>
+            )}{' '}
+            Artikeli kelimeyle birlikte ezberle.
+            {d.plural && <> Çoğullar her zaman de alır: <b className="font-black text-ink dark:text-white">de {d.plural.forms}</b>.</>}
+          </Note>
+        )}
+
+        {d.verbs.length > 0 && (
+          <Note label="Fiiller">
+            {d.verbs.map((w, i) => <span key={w.id}>{i > 0 && ', '}<b className="font-black text-ink dark:text-white">{w.nl}</b></span>)}
+            . Sözlükte fiiller -en ile biter. "ik" ile kullanırken sondaki -en düşer: werken → ik werk.
+          </Note>
+        )}
+
+        {d.notes.map((s) => (
+          <Note key={s.id} label="Cümle notu">
+            <b className="font-black text-ink dark:text-white">{s.nl}</b> {s.tr}
+            <span className="mt-1 block">{s.note}</span>
+          </Note>
+        ))}
+
+        <button onClick={() => setLesson(true)} className="flex items-center gap-1.5 px-1 py-1 text-left text-[15px] font-black text-cobalt dark:text-delft-300">
+          Hatırlatma: son mini ders “{d.reminder.title}” <ChevronRight size={17} strokeWidth={2.8} className="shrink-0" />
+        </button>
+      </div>
+
+      <ReadOn onNext={onNext} />
+
+      {lesson && createPortal(
+        <div className="fixed inset-0 z-50 flex items-end justify-center" onClick={() => setLesson(false)}>
+          <div className="absolute inset-0 bg-ink/50" />
+          <div onClick={(e) => e.stopPropagation()} className="animate-rise pb-safe relative max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-[28px] bg-white p-5 dark:bg-night-2">
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line dark:bg-white/15" />
+            <LessonView id={d.reminder.id} />
+            <Button variant="secondary" className="mt-5 w-full" onClick={() => setLesson(false)}>Kapat</Button>
+          </div>
+        </div>,
+        document.body,
+      )}
+    </div>
+  )
+}
+
+function Note({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-[18px] bg-[#f5f8ff] px-4 py-3.5 dark:bg-white/[0.05]">
+      <p className="text-[12px] font-black uppercase tracking-[0.06em] text-cobalt dark:text-delft-300">{label}</p>
+      <p className="mt-1 text-[15px] font-bold leading-relaxed text-slate-700 dark:text-slate-300">{children}</p>
+    </div>
+  )
 }
 
 // ---------------- Öğrenme kartı ----------------
@@ -213,16 +346,6 @@ export function LessonView({ id, onNext, nextLabel = 'Derse geç' }: { id: strin
   useEffect(() => {
     setState((s) => { s.lessonsSeen[id] = Date.now() })
   }, [id])
-  // Dersin sonu görünene kadar buton "Devamını oku" der: bilgiler atlanmasın
-  const endRef = useRef<HTMLDivElement>(null)
-  const [atEnd, setAtEnd] = useState(false)
-  useEffect(() => {
-    const el = endRef.current
-    if (!el) return
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setAtEnd(true) }, { rootMargin: '0px 0px -90px 0px' })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [id])
   return (
     <div className="animate-rise flex flex-1 flex-col">
       <div><Eyebrow tone={l.kind === 'telaffuz' ? 'delft' : 'amber'}>Mini ders · {l.kind === 'telaffuz' ? 'Telaffuz' : 'Gramer'}</Eyebrow></div>
@@ -267,19 +390,7 @@ export function LessonView({ id, onNext, nextLabel = 'Derse geç' }: { id: strin
       >
         <Youtube size={22} className="text-tangerine" /> Bu konuyla ilgili videoları izle
       </a>
-      <div ref={endRef} className="h-px" />
-      {/* Buton ekranın altına sabit: kaydırmadan hep görünür */}
-      {onNext && (
-        <div className="sticky bottom-0 z-10 -mx-4 mt-auto bg-gradient-to-t from-white from-75% to-transparent px-4 pt-6 dark:from-night" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 16px)' }}>
-          {atEnd ? (
-            <Button className="w-full" onClick={onNext}>{nextLabel}</Button>
-          ) : (
-            <Button className="w-full" onClick={() => window.scrollBy({ top: window.innerHeight * 0.6, behavior: 'smooth' })}>
-              Devamını oku <ChevronDown size={20} strokeWidth={2.8} />
-            </Button>
-          )}
-        </div>
-      )}
+      {onNext && <ReadOn onNext={onNext} label={nextLabel} />}
     </div>
   )
 }

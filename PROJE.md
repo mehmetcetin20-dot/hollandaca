@@ -151,9 +151,11 @@ Kaynaklar: [RUG Dutch Survival Kit](https://www.rug.nl/language-centre/develop-y
 - **Tüm günler açık:** ileri gidilebilir, geri dönüp tekrar çözülebilir.
 - Tempo sonradan değiştirilse bile ilerleme kaybolmaz, çünkü kayıt **kelime bazında** tutulur.
 - Her **7 günde bir haftalık deneme**. İstendiğinde genel deneme sınavı.
+- **Kaldığın yer gün gün tutulur:** her gün (ve tekrar / deneme) yarım kalınca kendi yerini saklar; o güne dönünce aynı adımdan devam eder. Ana sayfa ve Plan'ın üstündeki kart hep **sıradaki günü** (bitmemiş ilk gün) gösterir; ileriden açılan bir gün sırayı değiştirmez, Plan'da "yarım" görünür.
+- **Plan sayfası:** en üstte bugünün dersi ve Başla, altında tek bir hafta (7 gün alt alta + hafta denemesi); oklarla ya da kaydırarak haftalar arasında geçilir.
 
 ### Bir günlük ders (15–20 dk)
-1. 📘 **Mini ders** (varsa): telaffuz ya da gramer notu ve video
+1. 📘 **Mini ders** (varsa): telaffuz ya da gramer notu ve video. Mini dersi olmayan günlerde yerine **günün ön bilgisi** gelir (src/lib/intro.ts): o günün kelimeleri (dinlenebilir), o kelimelerde geçen 1–2 okunuş kuralı, de/het ve çoğul notu, fiil notu, cümle notu ve son mini derse kısa yol. Her ikisinde de buton önce "Devamını oku" der, sayfanın sonuna gelince "Derse geç" olur.
 2. 🆕 **Yeni kelimeler:** sesli kartlar, okunuş, örnek cümle
 3. 💬 **Günün cümleleri**
 4. 🎯 **Alıştırmalar:** karışık türler. Yanlış yapılanlar sonda tekrar sorulur

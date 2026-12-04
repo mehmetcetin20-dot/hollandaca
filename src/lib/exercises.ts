@@ -9,6 +9,7 @@ import { pick, shuffle, tokenize } from './text'
 
 export type Ex =
   | { type: 'lesson'; key: string; lessonId: string }
+  | { type: 'intro'; key: string; day: number }
   | { type: 'learn'; key: string; id: string }
   | { type: 'mc'; key: string; id: string; dir: 'nl-tr' | 'tr-nl'; options: string[] }
   | { type: 'listen'; key: string; id: string; options: string[] }
@@ -21,7 +22,7 @@ export type Ex =
   | { type: 'speak'; key: string; id: string }
   | { type: 'pair'; key: string; pair: number; target: 0 | 1; voice: Voice }
 
-export const scored = (e: Ex) => e.type !== 'lesson' && e.type !== 'learn'
+export const scored = (e: Ex) => e.type !== 'lesson' && e.type !== 'learn' && e.type !== 'intro'
 export const exItems = (e: Ex): string[] =>
   e.type === 'match' ? e.ids : 'id' in e ? [e.id] : []
 
@@ -130,10 +131,10 @@ export function exerciseFor(id: string, opt: { exam?: boolean } = {}): Ex {
 }
 
 // ---------- Oturumlar ----------
-/** Günlük ders: mini ders → yeni kelimeler (4'lü gruplar, hemen hatırlama) → karışık üretim → cümleler */
+/** Günlük ders: mini ders (yoksa günün ön bilgisi) → yeni kelimeler (4'lü gruplar, hemen hatırlama) → karışık üretim → cümleler */
 export function daySession(p: DayPlan): Ex[] {
   const steps: Ex[] = []
-  if (p.lesson) steps.push({ type: 'lesson', key: k('ls'), lessonId: p.lesson.id })
+  steps.push(p.lesson ? { type: 'lesson', key: k('ls'), lessonId: p.lesson.id } : { type: 'intro', key: k('in'), day: p.day })
   const ws = p.words.map((w) => w.id)
   for (let i = 0; i < ws.length; i += 4) {
     const group = ws.slice(i, i + 4)

@@ -41,6 +41,14 @@ export interface SavedSession {
   data: unknown
 }
 
+/** Bir oturumun kayıt anahtarı. Ses ayırt etme (pairs) kaydedilmez. */
+export function sessionKey(mode: string, pace: number, day?: number, testKey?: string): string | null {
+  if (mode === 'day') return day ? `day-${pace}-${day}` : null
+  if (mode === 'review' || mode === 'difficult') return mode
+  if (mode === 'exam') return `exam-${testKey ?? 'genel'}`
+  return null
+}
+
 export interface AppState {
   v: 1
   settings: Settings
@@ -52,7 +60,10 @@ export interface AppState {
   notes: Record<string, string> // kişisel ezber notları
   activity: Record<string, DayActivity> // YYYY-MM-DD
   xp: number
-  session: SavedSession | null
+  /** Yarım kalan oturumlar: her gün / mod kendi yerini tutar (bkz. sessionKey) */
+  sessions: Record<string, SavedSession>
+  /** Eski sürümden kalan tek kayıt; yüklenirken sessions'a taşınır */
+  session?: SavedSession | null
   createdAt: number
 }
 
@@ -81,7 +92,7 @@ const defaults = (): AppState => ({
   notes: {},
   activity: {},
   xp: 0,
-  session: null,
+  sessions: {},
   createdAt: Date.now(),
 })
 
@@ -91,7 +102,15 @@ function load(): AppState {
     if (!raw) return defaults()
     const parsed = JSON.parse(raw) as AppState
     const d = defaults()
-    return { ...d, ...parsed, settings: { ...d.settings, ...parsed.settings } }
+    const out: AppState = { ...d, ...parsed, settings: { ...d.settings, ...parsed.settings }, sessions: { ...parsed.sessions } }
+    // Eski tek kayıtlı "session" → gün/mod anahtarlı kayıt
+    const old = parsed.session as (SavedSession & { data: { mode?: string; day?: number; testKey?: string } }) | null | undefined
+    if (old?.data?.mode) {
+      const k = sessionKey(old.data.mode, out.settings.pace, old.data.day, old.data.testKey)
+      if (k) out.sessions[k] = { ...old, key: k }
+    }
+    delete out.session
+    return out
   } catch {
     return defaults()
   }

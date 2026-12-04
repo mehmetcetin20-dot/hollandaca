@@ -6,7 +6,7 @@ import { ArrowRight, Check, Flame, Sparkles, Trophy, X } from 'lucide-react'
 import { getItem, withArt, type Item } from '../data'
 import { minimalPairs } from '../data/lessons'
 import {
-  Build, Cloze, DeHet, LearnCard, LessonView, Listen, MC, Match, Pair, Speak, TypeAnswer, type Answer,
+  Build, Cloze, DayIntro, DeHet, LearnCard, LessonView, Listen, MC, Match, Pair, Speak, TypeAnswer, type Answer,
 } from '../components/Exercises'
 import { Art, AudioButton, Button, IconBadge, Progress, cx, type Tone } from '../components/ui'
 import { haptic, play, sfx, stopAudio } from '../lib/audio'
@@ -16,12 +16,13 @@ import {
 import { dayPlan, itemsForDays } from '../lib/plan'
 import { goTab, type Route } from '../lib/router'
 import { difficultIds, dueIds, gradeFor, markPassed, review } from '../lib/srs'
-import { addActivity, computeStreak, getState, setState } from '../lib/store'
+import { addActivity, computeStreak, getState, sessionKey, setState } from '../lib/store'
 import { words, sentences } from '../data'
 
 type Mode = Exclude<Extract<Route, { name: 'session' }>['mode'], 'resume'>
 
 interface Run {
+  key?: string // kayıt anahtarı (sessionKey)
   mode: Mode
   title: string
   day?: number
@@ -76,18 +77,39 @@ function createRun(r: Extract<Route, { name: 'session' }>): Run | null {
   return null
 }
 
-const saveRun = (run: Run | null) =>
+const keyOf = (r: Extract<Route, { name: 'session' }>, pace: number) =>
+  sessionKey(r.mode, pace, r.day, r.testKey ?? (r.all ? 'tum' : undefined))
+
+const saveRun = (run: Run) =>
   setState((s) => {
-    s.session = run && run.mode !== 'pairs' ? { key: run.mode, title: run.title, savedAt: Date.now(), data: run } : null
+    if (run.key) s.sessions[run.key] = { key: run.key, title: run.title, savedAt: Date.now(), data: run }
   })
 
-export default function Session({ route }: { route: Extract<Route, { name: 'session' }> }) {
-  const [run, setRun] = useState<Run | null>(() => {
-    if (route.mode === 'resume') return (getState().session?.data as Run) ?? null
-    const r = createRun(route)
-    saveRun(r)
-    return r
+const dropRun = (key?: string) =>
+  setState((s) => {
+    if (key) delete s.sessions[key]
   })
+
+/** Aynı gün / mod daha önce yarım bırakıldıysa oradan devam; yoksa yeni oturum */
+function openRun(r: Extract<Route, { name: 'session' }>): Run | null {
+  const s = getState()
+  if (r.mode === 'resume') {
+    const last = Object.values(s.sessions).sort((a, b) => b.savedAt - a.savedAt)[0]
+    return (last?.data as Run) ?? null
+  }
+  const key = keyOf(r, s.settings.pace) ?? undefined
+  const saved = key ? (s.sessions[key]?.data as Run | undefined) : undefined
+  if (saved && saved.idx < saved.queue.length) return { ...saved, key }
+  const run = createRun(r)
+  if (run) {
+    run.key = key
+    saveRun(run)
+  }
+  return run
+}
+
+export default function Session({ route }: { route: Extract<Route, { name: 'session' }> }) {
+  const [run, setRun] = useState<Run | null>(() => openRun(route))
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [finished, setFinished] = useState(false)
   const [confirmQuit, setConfirmQuit] = useState(false)
@@ -111,7 +133,10 @@ export default function Session({ route }: { route: Extract<Route, { name: 'sess
         run={run}
         onRestart={() => {
           const r = createRun({ name: 'session', mode: run.mode, day: run.day })
-          saveRun(r)
+          if (r) {
+            r.key = run.key
+            saveRun(r)
+          }
           setRun(r)
           setAnswer(null)
           setFinished(false)
@@ -133,8 +158,8 @@ export default function Session({ route }: { route: Extract<Route, { name: 'sess
       }
       if (r.testKey) s.testScores[r.testKey] = Math.max(s.testScores[r.testKey] ?? 0, pct)
       if (r.mode === 'exam' && !r.testKey) s.testScores['genel'] = Math.max(s.testScores['genel'] ?? 0, pct)
-      s.session = null
     })
+    dropRun(r.key)
     if (r.mode === 'day' && r.day && pct >= 80) {
       const p = dayPlan(r.day, getState().settings.pace)
       markPassed([...p.words, ...p.sentences].map((x) => x.id))
@@ -223,13 +248,14 @@ export default function Session({ route }: { route: Extract<Route, { name: 'sess
       </header>
 
       <main
-        className={cx('flex flex-1 flex-col px-4 pt-3', ex.type === 'lesson' ? 'pb-0' : ex.type === 'learn' ? 'pb-24' : 'pb-10')}
+        className={cx('flex flex-1 flex-col px-4 pt-3', ex.type === 'lesson' || ex.type === 'intro' ? 'pb-0' : ex.type === 'learn' ? 'pb-24' : 'pb-10')}
         // Cevap paneli açıkken alttaki boşluk panelin boyu kadar: panel hiçbir şeyi kapatmaz
         style={answer ? { paddingBottom: 'calc(var(--fb-h, 240px) + 16px)' } : undefined}
         key={ex.key}
       >
         <ScrollTop />
         {ex.type === 'lesson' && <LessonView id={ex.lessonId} onNext={next} />}
+        {ex.type === 'intro' && <DayIntro day={ex.day} onNext={next} />}
         {ex.type === 'learn' && <LearnCard ex={ex} {...props} />}
         {ex.type === 'mc' && <MC ex={ex} {...props} />}
         {ex.type === 'listen' && <Listen ex={ex} {...props} />}
@@ -248,7 +274,7 @@ export default function Session({ route }: { route: Extract<Route, { name: 'sess
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-4 sm:items-center" onClick={() => setConfirmQuit(false)}>
           <div className="animate-rise pb-safe w-full max-w-md rounded-[28px] bg-white p-6 dark:bg-night-2" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-[24px] font-black leading-tight">Dersi şimdi bırakmak mı istiyorsun?</h3>
-            <p className="mt-2 font-bold text-muted">İlerlemen kaydedildi. Ana sayfadan kaldığın yerden devam edebilirsin.</p>
+            <p className="mt-2 font-bold text-muted">İlerlemen kaydedildi. {run.mode === 'day' ? `Gün ${run.day}'i tekrar açınca` : 'Tekrar açınca'} kaldığın yerden devam eder.</p>
             <div className="mt-6 grid gap-2.5">
               <Button onClick={() => setConfirmQuit(false)}>Devam et</Button>
               <Button variant="secondary" onClick={() => goTab('home')}>Sonra devam ederim</Button>

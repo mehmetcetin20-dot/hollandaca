@@ -38,7 +38,8 @@ export function dayStatus(p: DayPlan, s: AppState): { status: DayStatus; progres
   const passed = ids.filter((id) => s.cards[id]?.passed).length
   const seen = ids.filter((id) => s.cards[id]).length
   const score = s.dayScores[`${s.settings.pace}-${p.day}`]
-  const status: DayStatus = passed === ids.length ? 'done' : seen > 0 ? 'started' : 'new'
+  const open = !!s.sessions[`day-${s.settings.pace}-${p.day}`]
+  const status: DayStatus = passed === ids.length ? 'done' : seen > 0 || open ? 'started' : 'new'
   return { status, progress: ids.length ? passed / ids.length : 0, score }
 }
 

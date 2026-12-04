@@ -43,19 +43,18 @@ export default function Home() {
   let title = `Bugün ${plan.words.length} yeni kelime`
   let sub = `ve ${plan.sentences.length} cümle`
   let cta = st.status === 'started' ? 'Devam et' : 'Derse başla'
-  let go = () => navigate({ name: 'session', mode: 'day', day })
-  if (s.session) {
-    eyebrow = 'Yarım kaldı'
-    title = s.session.title
-    sub = 'Kaldığın yerden devam et'
+  const go = () => navigate({ name: 'session', mode: allDone ? 'review' : 'day', day })
+  // Ana kart hep plandaki sıradaki günü gösterir; o gün yarım kaldıysa aynı yerden açılır
+  const saved = s.sessions[`day-${pace}-${day}`]?.data as { idx: number; queue: unknown[] } | undefined
+  if (saved && !allDone) {
+    eyebrow = `Gün ${day} / ${T} · yarım kaldı`
+    sub = `${saved.idx}/${saved.queue.length} adım bitti · kaldığın yerden`
     cta = 'Devam et'
-    go = () => navigate({ name: 'session', mode: 'resume' })
   } else if (allDone) {
     eyebrow = `${T} gün tamam`
     title = 'Bütün günleri bitirdin!'
     sub = 'Artık tekrar ve denemelerle pekiştir'
     cta = 'Tekrara başla'
-    go = () => navigate({ name: 'session', mode: 'review' })
   } else if (fresh) {
     title = 'İlk dersin hazır'
     sub = `${plan.words.length} kelime ve ${plan.sentences.length} cümle`

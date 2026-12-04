@@ -1,13 +1,12 @@
 import { useRef, useState } from 'react'
-import { BookOpen, Camera, Download, Flame, MessageCircle, Moon, ShieldCheck, Smartphone, Sparkles, Sun, Target, Trash2, Upload } from 'lucide-react'
+import { BookOpen, Camera, ChevronRight, Download, Moon, SlidersHorizontal, Smartphone, Sun, Trash2, Upload } from 'lucide-react'
 import { sentences, words } from '../data'
-import { Art, Button, IconBadge, Progress, Section, Sheet, Wave, cx, type Tone } from '../components/ui'
+import { Art, Button, Progress, Sheet, Wave, cx } from '../components/ui'
 import { WeekStrip } from '../components/Week'
 import { Avatar, AvatarPicker } from '../components/Avatar'
 import { play } from '../lib/audio'
 import { PACES, totalDays } from '../lib/plan'
-import { isMastered } from '../lib/srs'
-import { computeStreak, exportBackup, importBackup, resetAll, todayKey, updateSettings, useStore, type Settings } from '../lib/store'
+import { computeStreak, exportBackup, importBackup, resetAll, updateSettings, useStore, type Settings } from '../lib/store'
 
 export default function Me() {
   const s = useStore((x) => x)
@@ -16,159 +15,182 @@ export default function Me() {
   const cards = Object.values(s.cards)
   const learnedW = words.filter((w) => s.cards[w.id]).length
   const learnedS = sentences.filter((x) => s.cards[x.id]).length
-  const mastered = cards.filter(isMastered).length
+  const total = words.length + sentences.length
   const right = cards.reduce((a, c) => a + c.correct, 0)
   const wrong = cards.reduce((a, c) => a + c.wrong, 0)
   const acc = right + wrong ? Math.round((right / (right + wrong)) * 100) : 0
-  const minutes = Math.round(Object.values(s.activity).reduce((a, x) => a + x.ms, 0) / 60000)
-  const fileRef = useRef<HTMLInputElement>(null)
-  const [msg, setMsg] = useState<string | null>(null)
-  const [confirmReset, setConfirmReset] = useState(false)
-  const [install, setInstall] = useState(false)
+  const [open, setOpen] = useState<null | 'settings' | 'install' | 'backup' | 'sources'>(null)
   const [picker, setPicker] = useState(false)
-
-  // Son 35 gün ısı haritası
-  const days = Array.from({ length: 35 }, (_, i) => {
-    const d = new Date()
-    d.setDate(d.getDate() - (34 - i))
-    return { key: todayKey(d), xp: s.activity[todayKey(d)]?.xp ?? 0, d }
-  })
-  const heat = (xp: number) => (xp === 0 ? 'bg-line dark:bg-white/[0.06]' : xp < 30 ? 'bg-delft-200 dark:bg-delft-800' : xp < st.dailyGoal ? 'bg-delft-400 dark:bg-delft-600' : 'bg-cobalt dark:bg-delft-400')
-
-  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => updateSettings({ [k]: v } as Partial<Settings>)
+  const close = () => setOpen(null)
 
   return (
-    <div className="animate-fade pb-4">
-      {/* Profil: mavi riso bant, ortada profil resmi */}
-      <header className="riso relative -mx-4 flex flex-col items-center px-5 pb-12 text-center" style={{ paddingTop: 'calc(max(env(safe-area-inset-top), 0.75rem) + 1.25rem)' }}>
-        <button onClick={() => setPicker(true)} aria-label="Profil resmini değiştir" className="tap relative rounded-full">
-          <span className="block rounded-full bg-white p-1"><Avatar size={88} ring={0} /></span>
-          <span className="absolute -bottom-0.5 -right-0.5 grid h-9 w-9 place-items-center rounded-full bg-tangerine text-white ring-[3px] ring-white">
-            <Camera size={17} strokeWidth={2.6} />
-          </span>
-        </button>
-        <h1 className="mt-3 max-w-full truncate text-[30px] font-black leading-tight">{st.name || 'Profilim'}</h1>
-        <p className="text-[15px] font-bold text-[#d6e2ff]">Günde {st.pace} kelime · {totalDays(st.pace)} günlük plan</p>
+    <div className="animate-fade flex flex-1 flex-col">
+      {/* Profil: mavi riso bant, solda profil resmi */}
+      <header className="riso relative -mx-4 px-5 pb-12 pt-[calc(max(env(safe-area-inset-top),0.75rem)+1.5rem)] short:pb-10 short:pt-[calc(max(env(safe-area-inset-top),0.75rem)+0.75rem)]">
+        <div className="flex items-center gap-3.5">
+          <button onClick={() => setPicker(true)} aria-label="Profil resmini değiştir" className="tap relative shrink-0 rounded-full">
+            <span className="block rounded-full bg-white p-1"><Avatar size={64} ring={0} /></span>
+            <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full bg-tangerine text-white ring-[3px] ring-white">
+              <Camera size={14} strokeWidth={2.6} />
+            </span>
+          </button>
+          <div className="min-w-0">
+            <h1 className="truncate text-[28px] font-black leading-tight">{st.name || 'Profilim'}</h1>
+            <p className="text-[15px] font-bold text-[#d6e2ff]">Günde {st.pace} kelime · {totalDays(st.pace)} günlük plan</p>
+          </div>
+        </div>
         <Wave />
       </header>
 
       <AvatarPicker open={picker} onClose={() => setPicker(false)} />
 
-      {/* Seviye */}
-      <section className="card relative z-10 -mt-5 p-4">
-        <div className="flex items-baseline justify-between">
-          <p className="text-[17px] font-black">Seviye: A1</p>
-          <p className="text-[15px] font-black text-cobalt dark:text-delft-300">%{Math.round(((learnedW + learnedS) / (words.length + sentences.length)) * 100)}</p>
-        </div>
-        <Progress value={(learnedW + learnedS) / (words.length + sentences.length)} className="mt-2.5" />
-        <p className="mt-2 text-[13px] font-bold text-muted">{learnedW + learnedS} / {words.length + sentences.length} öğe görüldü</p>
-      </section>
-
-      {/* Seri: yel değirmeni */}
-      <section className="card mt-4 flex items-center gap-2 overflow-hidden pl-5">
-        <div className="min-w-0 flex-1 py-4">
-          <p className="text-[40px] font-black leading-none text-tangerine-ink dark:text-orange-300">{streak}</p>
-          <p className="mt-1 text-[16px] font-black">gün seri</p>
-          <p className="text-[13px] font-bold text-muted">Her gün biraz, değirmen dönsün.</p>
-        </div>
-        <Art name="degirmen" alt="Yel değirmeni" className="h-32 w-32" />
-      </section>
-
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <Big icon={<Sparkles size={18} />} tone="orange" value={s.xp} label="toplam XP" />
-        <Big icon={<Target size={18} />} value={`%${acc}`} label={`doğruluk · ${minutes} dk`} />
-        <Big icon={<BookOpen size={18} />} value={`${learnedW}/${words.length}`} label="kelime" />
-        <Big icon={<MessageCircle size={18} />} value={`${learnedS}/${sentences.length}`} label="cümle" />
-        <Big icon={<ShieldCheck size={18} />} value={mastered} label="sağlam öğe (21+ gün)" />
-        <Big icon={<Flame size={18} />} tone="orange" value={Object.values(s.activity).filter((x) => x.xp > 0).length} label="çalışılan gün" />
-      </div>
-
-      <Section title="Bu hafta" sub="Çalıştığın günler işaretli.">
-        <div className="card p-4">
-          <WeekStrip activity={s.activity} />
-        </div>
-      </Section>
-
-      <Section title="Son 5 hafta" sub="Koyu kare, o gün daha çok XP demek.">
-        <div className="card p-4">
-          <div className="grid grid-cols-7 gap-1.5">
-            {['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'].map((d) => <span key={d} className="text-center text-[11px] font-extrabold text-slate-400">{d}</span>)}
-            {Array.from({ length: (days[0].d.getDay() + 6) % 7 }, (_, i) => <span key={'e' + i} />)}
-            {days.map((d) => <span key={d.key} title={`${d.key}: ${d.xp} XP`} className={cx('aspect-square rounded-md', heat(d.xp), d.key === todayKey() && 'ring-2 ring-tangerine ring-offset-1 ring-offset-white dark:ring-offset-night-2')} />)}
+      {/* Seri: yel değirmeni + bu haftanın günleri */}
+      <section className="card relative z-10 -mt-6 overflow-hidden px-3 pb-2">
+        <div className="flex items-center gap-2 pl-2">
+          <div className="min-w-0 flex-1 pt-3">
+            <p className="text-[40px] font-black leading-none text-tangerine-ink short:text-[34px] dark:text-orange-300">{streak}</p>
+            <p className="mt-1 text-[16px] font-black">gün seri</p>
+            <p className="text-[13px] font-bold text-muted short:hidden">Her gün biraz, değirmen dönsün.</p>
           </div>
+          <Art name="degirmen" alt="Yel değirmeni" className="h-28 w-28 short:h-20 short:w-20" />
         </div>
-      </Section>
+        <WeekStrip activity={s.activity} className="mt-1" />
+      </section>
 
-      <Section title="Ayarlar">
-        <div className="card divide-y-[1.5px] divide-line dark:divide-white/5">
-          <Field label="Adın">
-            <input defaultValue={st.name} onBlur={(e) => set('name', e.target.value.trim())} placeholder="İsim" className="w-36 rounded-xl bg-mist px-3 py-2 text-right font-bold outline-none dark:bg-white/5" />
-          </Field>
-          <Field label="Günlük yeni kelime">
-            <Seg value={st.pace} options={PACES.map((p) => [p, String(p)] as const)} onChange={(v) => set('pace', v)} />
-          </Field>
-          <p className="px-4 pb-3 text-[13px] font-bold text-muted">Plan: {totalDays(st.pace)} gün</p>
-          <Field label="Günlük hedef (XP)">
-            <Seg value={st.dailyGoal} options={[[30, '30'], [60, '60'], [100, '100'], [150, '150']] as const} onChange={(v) => set('dailyGoal', v)} />
-          </Field>
-          <Field label="Ses">
-            <Seg value={st.voice} options={[['mix', 'Karışık'], ['F', 'Kadın'], ['M', 'Erkek']] as const} onChange={(v) => { set('voice', v); setTimeout(() => play('Goedemorgen!', { kind: 'word' }), 50) }} />
-          </Field>
-          <p className="px-4 pb-3 text-[13px] font-bold text-muted">"Karışık" önerilir: farklı sesler kulağı daha hızlı geliştirir (HVPT).</p>
-          <Field label="Konuşma hızı">
-            <Seg value={st.speed} options={[[0.85, 'Yavaş'], [1, 'Normal'], [1.15, 'Hızlı']] as const} onChange={(v) => { set('speed', v); setTimeout(() => play('Hoe gaat het met je?', { kind: 'sentence' }), 50) }} />
-          </Field>
-          <Toggle label="Sesi otomatik çal" value={st.autoplay} onChange={(v) => set('autoplay', v)} />
-          <Toggle label="Efekt sesleri" value={st.sfx} onChange={(v) => set('sfx', v)} />
-          <Toggle label="Konuşma alıştırmaları" value={st.speaking} onChange={(v) => set('speaking', v)} />
-          <Field label="Tema">
-            <Seg value={st.theme} options={[['system', 'Oto'], ['light', <Sun key="s" size={16} />], ['dark', <Moon key="m" size={16} />]] as const} onChange={(v) => set('theme', v)} />
-          </Field>
+      {/* Üç sayı + seviye */}
+      <section className="card mt-4 px-4 pb-4 pt-4 short:mt-2.5 short:pb-3 short:pt-3">
+        <div className="flex">
+          <Stat value={learnedW} label="kelime" />
+          <Stat value={learnedS} label="cümle" divider />
+          <Stat value={`%${acc}`} label="doğruluk" />
         </div>
-      </Section>
-
-      <Section title="Uygulama & yedek">
-        <div className="card divide-y-[1.5px] divide-line dark:divide-white/5">
-          <Action icon={<Smartphone size={19} />} label="Telefona kurulum rehberi" onClick={() => setInstall(true)} />
-          <Action icon={<Download size={19} />} label="İlerlemeyi yedekle (dosya indir)" onClick={exportBackup} />
-          <Action icon={<Upload size={19} />} label="Yedekten geri yükle" onClick={() => fileRef.current?.click()} />
-          <Action icon={<Trash2 size={19} />} label="Tüm ilerlemeyi sıfırla" danger onClick={() => setConfirmReset(true)} />
+        <div className="mt-3.5 flex items-baseline justify-between short:mt-2.5">
+          <span className="text-[15px] font-black">Seviye A1</span>
+          <span className="text-[13px] font-extrabold text-muted">{learnedW + learnedS} / {total} öğe</span>
         </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          className="hidden"
-          onChange={async (e) => {
-            const f = e.target.files?.[0]
-            if (!f) return
-            try {
-              await importBackup(f)
-              setMsg('Yedek yüklendi ✓')
-            } catch {
-              setMsg('Bu dosya okunamadı.')
-            }
-            e.target.value = ''
-          }}
-        />
-        {msg && <p className="mt-3 text-center text-[14px] font-black text-cobalt">{msg}</p>}
-      </Section>
+        <Progress value={(learnedW + learnedS) / total} className="mt-2" />
+      </section>
 
-      <Section title="Kaynaklar">
-        <div className="box p-4 text-[14px] font-semibold leading-relaxed text-muted">
+      {/* Geri kalan her şey ayrı sayfada */}
+      <section className="card mt-4 flex flex-1 flex-col overflow-hidden short:mt-2.5">
+        <MenuRow icon={<SlidersHorizontal size={19} />} title="Ayarlar" sub="Tempo, ses, hız, tema" onClick={() => setOpen('settings')} />
+        <MenuRow icon={<Smartphone size={19} />} title="Telefona kur" sub="Ana ekrana ekleme rehberi" onClick={() => setOpen('install')} />
+        <MenuRow icon={<Download size={19} />} title="Yedek" sub="İlerlemeyi indir ya da geri yükle" onClick={() => setOpen('backup')} />
+        <MenuRow icon={<BookOpen size={19} />} title="Kaynaklar" sub="Kelimeler, sesler, yöntem" onClick={() => setOpen('sources')} />
+      </section>
+
+      <Sheet open={open === 'settings'} onClose={close}><SettingsPanel /></Sheet>
+      <Sheet open={open === 'install'} onClose={close}><InstallGuide /></Sheet>
+      <Sheet open={open === 'backup'} onClose={close}><BackupPanel /></Sheet>
+      <Sheet open={open === 'sources'} onClose={close}>
+        <h3 className="text-[24px] font-black">Kaynaklar</h3>
+        <p className="mt-3 text-[15px] font-semibold leading-relaxed text-muted">
           Kelimeler: OpenSubtitles 2018 Hollandaca sıklık listesi + A1–A2 günlük yaşam teması. Cümleler: RUG Dutch Survival Kit, StudyPath ve günlük yaşam durumları. Sesler: Microsoft nöral sesleri (Fenna, Maarten, Colette). Tekrar algoritması: FSRS.
-        </div>
-      </Section>
+        </p>
+      </Sheet>
+    </div>
+  )
+}
 
-      <Sheet open={install} onClose={() => setInstall(false)}><InstallGuide /></Sheet>
-      <Sheet open={confirmReset} onClose={() => setConfirmReset(false)}>
+function Stat({ value, label, divider }: { value: React.ReactNode; label: string; divider?: boolean }) {
+  return (
+    <div className={cx('flex-1 text-center', divider && 'border-x-[1.5px] border-[#eef0f4] dark:border-white/5')}>
+      <p className="text-[28px] font-black leading-none">{value}</p>
+      <p className="mt-1 text-[13px] font-extrabold text-muted">{label}</p>
+    </div>
+  )
+}
+
+function MenuRow({ icon, title, sub, onClick }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="flex max-h-[76px] min-h-[56px] flex-1 items-center short:min-h-[46px] gap-3.5 border-t-[1.5px] border-[#eef0f4] px-4 text-left first:border-t-0 active:bg-mist dark:border-white/5 dark:active:bg-white/5">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-mist text-cobalt dark:bg-white/5 dark:text-delft-300">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[16px] font-black">{title}</span>
+        <span className="block truncate text-[13px] font-bold text-muted short:hidden">{sub}</span>
+      </span>
+      <ChevronRight size={17} strokeWidth={2.8} className="text-slate-400" />
+    </button>
+  )
+}
+
+function SettingsPanel() {
+  const st = useStore((x) => x.settings)
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => updateSettings({ [k]: v } as Partial<Settings>)
+  return (
+    <div>
+      <h3 className="mb-3 text-[24px] font-black">Ayarlar</h3>
+      <div className="box divide-y-[1.5px] divide-line dark:divide-white/5">
+        <Field label="Adın">
+          <input defaultValue={st.name} onBlur={(e) => set('name', e.target.value.trim())} placeholder="İsim" className="w-36 rounded-xl bg-mist px-3 py-2 text-right font-bold outline-none dark:bg-white/5" />
+        </Field>
+        <Field label="Günlük yeni kelime">
+          <Seg value={st.pace} options={PACES.map((p) => [p, String(p)] as const)} onChange={(v) => set('pace', v)} />
+        </Field>
+        <p className="px-4 pb-3 text-[13px] font-bold text-muted">Plan: {totalDays(st.pace)} gün</p>
+        <Field label="Günlük hedef (XP)">
+          <Seg value={st.dailyGoal} options={[[30, '30'], [60, '60'], [100, '100'], [150, '150']] as const} onChange={(v) => set('dailyGoal', v)} />
+        </Field>
+        <Field label="Ses">
+          <Seg value={st.voice} options={[['mix', 'Karışık'], ['F', 'Kadın'], ['M', 'Erkek']] as const} onChange={(v) => { set('voice', v); setTimeout(() => play('Goedemorgen!', { kind: 'word' }), 50) }} />
+        </Field>
+        <p className="px-4 pb-3 text-[13px] font-bold text-muted">"Karışık" önerilir: farklı sesler kulağı daha hızlı geliştirir (HVPT).</p>
+        <Field label="Konuşma hızı">
+          <Seg value={st.speed} options={[[0.85, 'Yavaş'], [1, 'Normal'], [1.15, 'Hızlı']] as const} onChange={(v) => { set('speed', v); setTimeout(() => play('Hoe gaat het met je?', { kind: 'sentence' }), 50) }} />
+        </Field>
+        <Toggle label="Sesi otomatik çal" value={st.autoplay} onChange={(v) => set('autoplay', v)} />
+        <Toggle label="Efekt sesleri" value={st.sfx} onChange={(v) => set('sfx', v)} />
+        <Toggle label="Konuşma alıştırmaları" value={st.speaking} onChange={(v) => set('speaking', v)} />
+        <Field label="Tema">
+          <Seg value={st.theme} options={[['system', 'Oto'], ['light', <Sun key="s" size={16} />], ['dark', <Moon key="m" size={16} />]] as const} onChange={(v) => set('theme', v)} />
+        </Field>
+      </div>
+    </div>
+  )
+}
+
+function BackupPanel() {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [confirmReset, setConfirmReset] = useState(false)
+  if (confirmReset)
+    return (
+      <div>
         <h3 className="text-[22px] font-black">Her şey silinsin mi?</h3>
         <p className="mt-2 font-bold text-muted">Tüm kelime ilerlemen, serin ve XP'n silinir. Bu işlem geri alınamaz. Önce yedek almanı öneririz.</p>
         <div className="mt-6 grid gap-2.5">
-          <Button variant="danger" onClick={() => { resetAll(); setConfirmReset(false) }}>Evet, sıfırla</Button>
+          <Button variant="danger" onClick={() => { resetAll(); setConfirmReset(false); setMsg('İlerleme sıfırlandı.') }}>Evet, sıfırla</Button>
           <Button variant="secondary" onClick={() => setConfirmReset(false)}>Vazgeç</Button>
         </div>
-      </Sheet>
+      </div>
+    )
+  return (
+    <div>
+      <h3 className="text-[24px] font-black">Yedek</h3>
+      <p className="mt-1 text-[15px] font-bold text-muted">İlerlemen sadece bu telefonda durur. Telefon değiştirirken yedek dosyasını kullan.</p>
+      <div className="box mt-4 divide-y-[1.5px] divide-line dark:divide-white/5">
+        <Action icon={<Download size={19} />} label="İlerlemeyi yedekle (dosya indir)" onClick={exportBackup} />
+        <Action icon={<Upload size={19} />} label="Yedekten geri yükle" onClick={() => fileRef.current?.click()} />
+        <Action icon={<Trash2 size={19} />} label="Tüm ilerlemeyi sıfırla" danger onClick={() => setConfirmReset(true)} />
+      </div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={async (e) => {
+          const f = e.target.files?.[0]
+          if (!f) return
+          try {
+            await importBackup(f)
+            setMsg('Yedek yüklendi ✓')
+          } catch {
+            setMsg('Bu dosya okunamadı.')
+          }
+          e.target.value = ''
+        }}
+      />
+      {msg && <p className="mt-3 text-center text-[14px] font-black text-cobalt">{msg}</p>}
     </div>
   )
 }
@@ -195,16 +217,6 @@ export function InstallGuide() {
         </ol>
       </div>
       <p className="mt-4 text-[13px] font-bold text-muted">Güncellemeler otomatik gelir: yeni sürüm olunca uygulamada "Güncelle" düğmesi çıkar. İlerlemen silinmez.</p>
-    </div>
-  )
-}
-
-function Big({ value, label, icon, tone = 'blue' }: { value: React.ReactNode; label: string; icon: React.ReactNode; tone?: Tone }) {
-  return (
-    <div className="card p-4">
-      <IconBadge tone={tone} className="h-10 w-10 rounded-xl">{icon}</IconBadge>
-      <p className="mt-3 text-[26px] font-black leading-none">{value}</p>
-      <p className="mt-1 text-[13px] font-bold text-muted">{label}</p>
     </div>
   )
 }
