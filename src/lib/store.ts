@@ -56,6 +56,8 @@ export interface AppState {
   dayScores: Record<string, number> // `${pace}-${day}` → en iyi %
   testScores: Record<string, number> // test anahtarı → en iyi %
   lessonsSeen: Record<string, number>
+  /** Podcast bölümleri: ders kimliği → "Dinledim" işaretlendiği an */
+  podcastsHeard: Record<string, number>
   favorites: Record<string, true>
   notes: Record<string, string> // kişisel ezber notları
   activity: Record<string, DayActivity> // YYYY-MM-DD
@@ -88,6 +90,7 @@ const defaults = (): AppState => ({
   dayScores: {},
   testScores: {},
   lessonsSeen: {},
+  podcastsHeard: {},
   favorites: {},
   notes: {},
   activity: {},

@@ -21,7 +21,25 @@ export function Art({ name, alt = '', className, style }: { name: string; alt?: 
   return <img src={artSrc(name)} alt={alt} draggable={false} decoding="async" className={cx('select-none object-contain', className)} style={style} />
 }
 
-type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'success' | 'danger' | 'orange'
+/** Seri ikonu: küçük yel değirmeni. `spin` iken kanatlar yavaşça döner (hareket azaltma açıksa durur). */
+export function Mill({ size = 22, spin, className }: { size?: number; spin?: boolean; className?: string }) {
+  const blade = 'M11 9 5.5 3.5 4 5l5.5 5.5'
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <path d="M10.2 13 8.6 21.5h6.8L13.8 13" className="fill-current opacity-20" />
+      <path d="M10.2 13 8.6 21.5h6.8L13.8 13" />
+      <g
+        className={cx(spin && 'motion-safe:animate-spin')}
+        style={{ transformOrigin: '12px 10px', transformBox: 'view-box', animationDuration: '6s' }}
+      >
+        {[0, 90, 180, 270].map((r) => <path key={r} d={blade} transform={`rotate(${r} 12 10)`} />)}
+      </g>
+      <circle cx="12" cy="10" r="1.3" className="fill-current" />
+    </svg>
+  )
+}
+
+type BtnVariant ='primary' | 'secondary' | 'ghost' | 'success' | 'danger' | 'orange'
 export function Button({
   children, onClick, variant = 'primary', className, disabled, size = 'lg', type = 'button',
 }: {
@@ -129,11 +147,16 @@ export function Wave({ className }: { className?: string }) {
 }
 
 /** Sekme sayfalarının mavi başlık bandı: büyük başlık, alt yazı, dalgalı kenar */
-export function BlueHeader({ title, sub, right, children, className }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; children?: ReactNode; className?: string }) {
+export function BlueHeader({ title, sub, right, children, className, onBack }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; children?: ReactNode; className?: string; onBack?: () => void }) {
   return (
     <header className={cx('riso relative -mx-4 px-5 pb-10 short:pb-8', className)} style={{ paddingTop: 'calc(max(env(safe-area-inset-top), 0.75rem) + 1.75rem)' }}>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        {onBack && (
+          <button onClick={onBack} aria-label="Geri" className="tap -ml-3 -mr-1 grid h-10 w-9 shrink-0 place-items-center rounded-full text-white">
+            <ChevronLeft size={28} strokeWidth={2.8} />
+          </button>
+        )}
+        <div className="min-w-0 flex-1">
           <h1 className="text-[38px] font-black leading-none short:text-[34px]">{title}</h1>
           {sub && <p className="mt-2 text-[15px] font-bold text-[#d6e2ff]">{sub}</p>}
         </div>

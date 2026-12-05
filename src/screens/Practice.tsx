@@ -23,24 +23,11 @@ export default function Practice() {
 
   return (
     <div className="animate-fade flex flex-1 flex-col">
-      <BlueHeader title="Pratik" sub={week ? `Bu hafta ${week} gün pratik yaptın` : 'Tekrar, dinleme, konuşma'} />
+      <BlueHeader title="Pratik" sub={week ? `Bu hafta ${week} gün pratik yaptın` : 'Tekrar, konuşma, denemeler'} />
 
-      <div className="relative -mt-3 flex flex-1 flex-col gap-3">
-        {/* Öne çıkan: dinleme modu */}
-        <button
-          onClick={() => navigate({ name: 'listen' })}
-          className="tap card flex min-h-[100px] items-center overflow-hidden pl-[18px] pr-1.5 text-left"
-          style={{ flex: '1 1 0', maxHeight: 150 }}
-        >
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-[20px] font-black leading-tight">Dinleme modu</span>
-            <span className="mt-0.5 text-[14px] font-bold text-muted">Yürürken, otobüste</span>
-            <span className="mt-2 self-start rounded-full bg-cobalt px-3.5 py-1.5 text-[14px] font-black text-white">Başlat</span>
-          </span>
-          <Art name="dinleme" alt="Bankta kulaklık" className="aspect-square h-full max-h-[150px] w-auto" />
-        </button>
-
-        <div className="grid grid-cols-2 grid-rows-3 gap-3" style={{ flex: '3.4 1 0', minHeight: 3 * 108 + 24, maxHeight: 3 * 150 + 24 }}>
+      {/* Dinleme modu Dinle sekmesine taşındı */}
+      <div className="relative -mt-3 flex flex-1 flex-col">
+        <div className="grid grid-cols-2 grid-rows-3 gap-3" style={{ flex: '1 1 0', minHeight: 3 * 108 + 24, maxHeight: 3 * 170 + 24 }}>
           <Tile art="tekrar" alt="Kum saati ve kartlar" title="Aralıklı tekrar" sub={due ? 'hazır öğe' : 'Şu an tekrar yok'} badge={due || undefined} onClick={() => navigate({ name: 'session', mode: 'review' })} />
           <Tile art="zor" alt="Bayraklı taşlar" title="Zor kelimeler" sub={hard ? `${hard} kelime` : 'Yanlışların burada'} onClick={() => navigate({ name: 'session', mode: 'difficult' })} />
           <Tile art="ses" alt="İki kanal evi" title="Ses ayırt et" sub="huis / hoes" onClick={() => navigate({ name: 'session', mode: 'pairs' })} />
@@ -78,7 +65,7 @@ function Tile({ art, alt, title, sub, badge, onClick }: { art: string; alt: stri
     <button onClick={onClick} className="tap card relative flex min-h-0 flex-col items-start overflow-hidden px-3.5 pb-2.5 pt-2 text-left">
       {/* Resim kartın boyuna göre büyür/küçülür */}
       <span className="-ml-2 flex min-h-0 w-full flex-1">
-        <Art name={art} alt={alt} className="h-full max-h-[88px] w-auto object-left" />
+        <Art name={art} alt={alt} className="h-full max-h-[104px] w-auto object-left" />
       </span>
       {badge !== undefined && (
         <span className="absolute right-3 top-3 rounded-[10px] bg-tangerine px-2 py-0.5 text-[13px] font-black text-white">{badge}</span>

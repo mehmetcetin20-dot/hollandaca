@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { BookOpen, CalendarDays, Dumbbell, Home as HomeIcon, User } from 'lucide-react'
+import { BookOpen, Dumbbell, Headphones, Home as HomeIcon, User } from 'lucide-react'
 import { cx } from './components/ui'
 import UpdatePrompt from './components/UpdatePrompt'
 import { navigate, useRoute, type Tab } from './lib/router'
@@ -7,6 +7,7 @@ import { useStore } from './lib/store'
 import Dictionary, { WordList } from './screens/Dictionary'
 import Home from './screens/Home'
 import ItemDetail from './screens/ItemDetail'
+import Listen from './screens/Listen'
 import Me from './screens/Me'
 import { LessonScreen, LessonsList, ListenMode, SpeakMode } from './screens/Modes'
 import Onboarding from './screens/Onboarding'
@@ -35,8 +36,8 @@ function useTheme() {
 
 const tabs: { id: Tab; label: string; icon: typeof HomeIcon }[] = [
   { id: 'home', label: 'Bugün', icon: HomeIcon },
-  { id: 'plan', label: 'Plan', icon: CalendarDays },
   { id: 'practice', label: 'Pratik', icon: Dumbbell },
+  { id: 'audio', label: 'Dinle', icon: Headphones },
   { id: 'dict', label: 'Sözlük', icon: BookOpen },
   { id: 'me', label: 'Ben', icon: User },
 ]
@@ -55,9 +56,13 @@ export default function App() {
     window.scrollTo(0, 0)
   }, [onboarded])
 
-  // Alt menülü sayfalar: sekmeler + sözlük listeleri + mini ders listesi
+  // Alt menülü sayfalar: sekmeler + sözlük listeleri + mini ders listesi + plan (Bugün'ün altında)
   const shellTab: Tab | null =
-    route.name === 'tabs' ? route.tab : route.name === 'wordlist' ? 'dict' : route.name === 'lessons' ? 'practice' : null
+    route.name === 'tabs' ? route.tab
+      : route.name === 'wordlist' ? 'dict'
+        : route.name === 'lessons' ? 'practice'
+          : route.name === 'plan' ? 'home'
+            : null
 
   let content: React.ReactNode
   if (!onboarded) content = <Onboarding />
@@ -73,11 +78,12 @@ export default function App() {
         <main className="flex flex-1 flex-col px-4" style={{ paddingBottom: 'calc(var(--nav-h) + 16px)' }}>
           {route.name === 'wordlist' && <WordList key={JSON.stringify(route)} route={route} />}
           {route.name === 'lessons' && <LessonsList />}
+          {route.name === 'plan' && <Plan />}
           {route.name === 'tabs' && (
             <>
               {shellTab === 'home' && <Home />}
-              {shellTab === 'plan' && <Plan />}
               {shellTab === 'practice' && <Practice />}
+              {shellTab === 'audio' && <Listen />}
               {shellTab === 'dict' && <Dictionary />}
               {shellTab === 'me' && <Me />}
             </>

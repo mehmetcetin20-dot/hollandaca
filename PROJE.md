@@ -179,6 +179,8 @@ Kaynaklar: [RUG Dutch Survival Kit](https://www.rug.nl/language-centre/develop-y
 - Kimlik: Delft çini deseni, dönen yel değirmeni illüstrasyonu, başlıklarda yumuşak serif font (**Fraunces**), gövde metninde Inter
 - Renkli degrade kısayol kartları (mor, turkuaz, yeşil, pembe), "basılabilir" 3B butonlar, yüzen alt menü
 - **Her ekranda tek görev**, büyük dokunma alanları (başparmakla kullanım)
+- **Alt menü 5 sekme:** Bugün, Pratik, Dinle, Sözlük, Ben. Plan ayrı sekme değil. Bugün sayfasındaki ders kartının altında **hafta şeridi** var: bu haftanın günleri yuvarlak (biten mavi tik, bugün turuncu, sıradakiler boş) ve sonda hafta denemesi yıldızı; üstünde "istediğin güne dokun" yazar. Güne dokununca o günün kartı açılır (kelimeler, sesler, "Bu günü başlat"). **Tüm plan ›** (ve Günlük hedef satırı) bütün haftaları açar; açıkken alt menüde Bugün seçili kalır, başlıkta geri oku var.
+- **Seri ikonu yel değirmeni** (alev değil): o gün çalışıldıysa turuncu ve kanatları döner, çalışılmadıysa gri ve durgun (`Mill` bileşeni, `ui.tsx`). Ben sayfasındaki büyük değirmen de dönecek; bunun için ChatGPT'den kanatlar ve kule ayrı iki resim olarak istenecek.
 - Ana ekranda tek büyük buton: **"Bugünkü derse başla"**
 - İlerleme halkası, küçük ve zarif kutlamalar (konfeti yalnızca gün bitince)
 - Doğru: yeşil + titreşim, yanlış: yumuşak kırmızı + doğru cevabın sesi
@@ -188,7 +190,13 @@ Kaynaklar: [RUG Dutch Survival Kit](https://www.rug.nl/language-centre/develop-y
 ## 5. Öğrenmeyi hızlandıran özellikler
 - **Aralıklı tekrar (SRS):** her kelimenin "unutma zamanı" hesaplanır ve tam o gün tekrar sorulur (1 → 3 → 7 → 16 → 35 gün…)
 - **Zor kelimelerim:** sık yanlış yapılanlar otomatik toplanır
-- **Dinleme modu:** ekrana bakmadan NL → TR → örnek cümle (yürürken, otobüste)
+- **Dinleme modu:** ekrana bakmadan NL → TR → örnek cümle (yürürken, otobüste). **Dinle** sekmesinde.
+- **Podcast (Dinle sekmesi):** her mini derse bir bölüm, 5–10 dk. İki Türkçe sunucu sohbet eder, Hollandaca örnekleri Hollandalı bir ses okur. Sesler Azure Speech ile üretilir, bölümler **Spotify for Creators**'ta ücretsiz yayınlanır (ekran kapalıyken ve indirilerek dinlenir; RSS ile Apple Podcasts'e de düşer). Uygulamada sadece liste, kısa bilgi, bölümdeki örnek cümleler ve "Spotify'da dinle" düğmesi var; ses uygulamada çalmaz.
+  - Bölüm listesi `src/data/podcast.ts`. Bir bölüm yayınlanınca `url` ve `minutes` doldurulur; program yayına girince `PODCAST_URL` doldurulur. `url` boşsa bölüm "Yakında" görünür.
+  - Bölüm, bağlı olduğu mini dersin gününe gelince "Yeni" olur. "Dinledim" işareti telefonda saklanır (`podcastsHeard`, yedeğe dahil).
+  - **Metin ve ses:** bölüm metinleri `podcast/bolum-*.md` (`**EMEL:**`, `**AHMET:**`, `**[NL]**` satırları; cümle içindeki `«…»` Hollandaca parçaları Fenna okur; `(ara)` = 2 sn). Ses: `python -I -X utf8 scripts/podcast_tts.py podcast/bolum-06-de-het.md public/podcast/06-de-het.mp3`. Betik her cümleyi ayrı seslendirir, baş/son sessizliği kırpar ve araya kısa nefes payı koyar (Edge sesleri noktada ~1 sn duruyor, sohbette çok uzun); sonra ses seviyesini podcast standardına (-16 LUFS) getirir.
+  - **Test sürümü:** sesler edge-tts ile üretilir ve `audio` alanıyla uygulamanın içinde çalar (bölüm sayfasında "Burada dinle · test"). Spotify'a çıkacak sürüm Azure Speech ile yeniden üretilecek (aynı sesler, lisanslı).
+  - Sekme sayfası kaydırmaz: en fazla 6 bölüm görünür (dinlenmemiş ilk bölümün bir öncesinden başlar), hepsi "Tüm bölümler" sayfasında.
 - **Seri (streak), XP, günlük hedef**
 - **İstatistik:** öğrenilen kelime sayısı, doğruluk, son 30 günün aktivitesi
 - **Sözlük:** tüm kelime ve cümlelerde arama, favoriler

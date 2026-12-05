@@ -31,6 +31,14 @@ export function lessonForDay(day: number, pace: number): Lesson | undefined {
   return i >= 0 ? lessons[i] : undefined
 }
 
+/** Bir mini dersin plandaki günü (lessonForDay'in tersi) */
+export function lessonDay(lessonId: string, pace: number): number {
+  const T = totalDays(pace)
+  const step = Math.max(1, Math.floor(T / lessons.length))
+  const i = Math.max(0, lessons.findIndex((l) => l.id === lessonId))
+  return Math.min(T, 1 + i * step)
+}
+
 export type DayStatus = 'done' | 'started' | 'new'
 
 export function dayStatus(p: DayPlan, s: AppState): { status: DayStatus; progress: number; score?: number } {

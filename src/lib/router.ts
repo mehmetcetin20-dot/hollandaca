@@ -1,7 +1,7 @@
 // Basit yönlendirici: Android geri tuşu ve iOS kaydırma-geri ile uyumlu.
 import { useSyncExternalStore } from 'react'
 
-export type Tab = 'home' | 'plan' | 'practice' | 'dict' | 'me'
+export type Tab = 'home' | 'practice' | 'audio' | 'dict' | 'me'
 
 export type SessionMode = 'day' | 'review' | 'exam' | 'pairs' | 'difficult' | 'resume'
 
@@ -16,6 +16,8 @@ export type Route =
   | { name: 'wordlist'; letter?: string; pos?: string; status?: string; cat?: string; fav?: boolean }
   /** Pratik › Mini dersler listesi */
   | { name: 'lessons' }
+  /** Bugün › Haftanın planı (alt menüde Bugün seçili kalır) */
+  | { name: 'plan' }
 
 let stack: Route[] = [{ name: 'tabs', tab: 'home' }]
 let ignorePops = 0

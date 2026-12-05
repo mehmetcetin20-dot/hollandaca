@@ -5,7 +5,7 @@ import { withArt } from '../data'
 import { AudioButton, BlueHeader, Button, Sheet, cx } from '../components/ui'
 import { thisWeek } from '../components/Week'
 import { currentDay, dayPlan, dayStatus, PACES, totalDays, weeklyTests } from '../lib/plan'
-import { navigate } from '../lib/router'
+import { back, navigate } from '../lib/router'
 import { updateSettings, useStore } from '../lib/store'
 
 /*
@@ -54,8 +54,9 @@ export default function Plan() {
   return (
     <div className="animate-fade flex flex-1 flex-col">
       <BlueHeader
+        onBack={back}
         title="Plan"
-        sub={`${doneDays}/${T} gün tamam · bu hafta ${activeDays}/5`}
+        sub={`${doneDays}/${T} gün · bu hafta ${activeDays}/5`}
         right={
           <button onClick={() => setPaceOpen(true)} className="tap mt-1 h-[34px] shrink-0 rounded-full bg-cobalt-soft px-3 text-[13px] font-extrabold text-white">
             {pace} kelime/gün
@@ -191,7 +192,7 @@ function WeekArrow({ dir, disabled, onClick }: { dir: 1 | -1; disabled: boolean;
   )
 }
 
-function DayDetail({ day, onStart }: { day: number; onStart: () => void }) {
+export function DayDetail({ day, onStart }: { day: number; onStart: () => void }) {
   const s = useStore((x) => x)
   const p = dayPlan(day, s.settings.pace)
   const st = dayStatus(p, s)

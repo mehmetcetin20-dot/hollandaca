@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
-import { Flame, Play, Volume2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Check, Play, Star, Volume2 } from 'lucide-react'
 import { Avatar } from '../components/Avatar'
 import { sentences, words } from '../data'
-import { Art, Postmark, Progress, Stamp, artSrc, cx } from '../components/ui'
+import { Art, Mill, Postmark, Progress, Sheet, Stamp, artSrc, cx } from '../components/ui'
+import { DayDetail } from './Plan'
 import { play } from '../lib/audio'
 import { currentDay, dayPlan, dayStatus, totalDays, weeklyTests } from '../lib/plan'
 import { navigate } from '../lib/router'
@@ -35,6 +36,12 @@ export default function Home() {
   const pendingTest = weeklyTests(pace).find((t) => day > t.to && !(s.testScores[t.key] >= 80))
   const allDone = st.status === 'done' && day === T
   const fresh = day === 1 && st.status === 'new' && learnedW === 0
+  // Bu haftanın şeridi
+  const weeks = weeklyTests(pace)
+  const week = weeks.find((w) => day >= w.from && day <= w.to) ?? weeks[weeks.length - 1]
+  const weekDays = Array.from({ length: week.to - week.from + 1 }, (_, i) => week.from + i)
+  const weekPassed = s.testScores[week.key] >= 80
+  const [pick, setPick] = useState<number | null>(null)
   // Günün kalıbı: tarihe göre sabit
   const phrase = sentences[Math.floor(Date.now() / 86400000) % sentences.length]
 
@@ -84,12 +91,12 @@ export default function Home() {
           )}
           title="Gün serisi"
         >
-          <Flame size={17} className="text-tangerine" fill={doneToday ? 'currentColor' : 'none'} strokeWidth={2.4} /> {streak} gün
+          <Mill size={21} spin={doneToday} className={doneToday ? 'text-tangerine' : 'text-slate-400'} /> {streak} gün
         </span>
       </header>
 
       {/* Kanal sahnesi: ekranın boyuna göre uzar/kısalır */}
-      <div className="relative min-h-[150px] overflow-hidden" style={{ flex: '1 1 0', maxHeight: 380 }}>
+      <div className="relative min-h-[150px] overflow-hidden short:min-h-[120px]" style={{ flex: '1 1 0', maxHeight: 380 }}>
         <img src={artSrc('sahne')} alt="Kanal evleri ve köprüde bisiklet" className="absolute inset-0 h-full w-full object-cover object-[60%_80%]" />
       </div>
 
@@ -98,7 +105,7 @@ export default function Home() {
         <Postmark className="absolute right-[52px] top-[22px]" />
         <Stamp big={day} small="GÜN" className="absolute -top-3.5 right-4" />
         <p className="text-[14px] font-extrabold text-muted">{eyebrow}</p>
-        <h1 className="mt-1 max-w-[250px] text-[27px] font-black leading-[1.1]">{title}</h1>
+        <h1 className="mt-1 max-w-[250px] text-[27px] font-black leading-[1.1] short:text-[22px]">{title}</h1>
         <p className="mt-1 text-[15px] font-bold text-muted">{sub}</p>
         <button
           onClick={go}
@@ -106,10 +113,58 @@ export default function Home() {
         >
           <Play size={16} fill="currentColor" /> {cta}
         </button>
+
+        {/* Bu haftanın günleri: istenen güne dokunup önizle / başlat */}
+        <div className="mt-4 border-t-[1.5px] border-dashed border-line pt-3 dark:border-white/10 short:mt-3 short:pt-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="truncate text-[13px] font-black">
+              Hafta {week.week} <span className="font-extrabold text-muted">· istediğin güne dokun</span>
+            </p>
+            <button onClick={() => navigate({ name: 'plan' })} className="shrink-0 text-[13px] font-black text-cobalt dark:text-delft-300">
+              Tüm plan ›
+            </button>
+          </div>
+          <div className="mt-2 flex justify-between">
+            {weekDays.map((d) => {
+              const ds = dayStatus(dayPlan(d, pace), s).status
+              const isCur = d === day && ds !== 'done'
+              return (
+                <button
+                  key={d}
+                  onClick={() => setPick(d)}
+                  aria-label={`Gün ${d}${ds === 'done' ? ', bitti' : isCur ? ', bugün' : ''}`}
+                  className={cx(
+                    'tap grid h-10 w-10 place-items-center rounded-full text-[15px] font-black short:h-9 short:w-9',
+                    ds === 'done' ? 'bg-cobalt text-white'
+                      : isCur ? 'bg-tangerine text-white shadow-[0_0_0_3px_#ffe6d3] dark:shadow-[0_0_0_3px_rgb(255_122_26/0.25)]'
+                        : ds === 'started' ? 'bg-mist-2 text-cobalt dark:bg-delft-800 dark:text-white'
+                          : 'text-ink shadow-[inset_0_0_0_1.5px_var(--color-sky-line)] dark:text-slate-100',
+                  )}
+                >
+                  {ds === 'done' ? <Check size={17} strokeWidth={3.2} /> : d}
+                </button>
+              )
+            })}
+            <button
+              onClick={() => navigate({ name: 'session', mode: 'exam', testKey: week.key, from: week.from, to: week.to })}
+              aria-label={`Hafta ${week.week} denemesi`}
+              className={cx(
+                'tap grid h-10 w-10 place-items-center rounded-full bg-[#f5f8ff] short:h-9 short:w-9 dark:bg-white/[0.06]',
+                weekPassed ? 'text-tangerine' : 'text-cobalt shadow-[inset_0_0_0_1.5px_var(--color-sky-line)] dark:text-delft-300',
+              )}
+            >
+              <Star size={17} strokeWidth={2.6} fill={weekPassed ? 'currentColor' : 'none'} />
+            </button>
+          </div>
+        </div>
       </section>
 
+      <Sheet open={pick !== null} onClose={() => setPick(null)}>
+        {pick !== null && <DayDetail day={pick} onStart={() => { const d = pick; setPick(null); navigate({ name: 'session', mode: 'day', day: d }) }} />}
+      </Sheet>
+
       {/* Günlük hedef */}
-      <button onClick={() => navigate({ name: 'tabs', tab: 'plan' })} className="mx-5 mt-5 flex items-center gap-3 text-left">
+      <button onClick={() => navigate({ name: 'plan' })} className="mx-5 mt-5 flex items-center gap-3 text-left">
         <span className="text-[15px] font-black">Günlük hedef</span>
         <Progress value={todayXp / goal} tone="orange" className="flex-1" />
         <span className="text-[14px] font-black text-cobalt dark:text-delft-300">{Math.min(todayXp, goal)}/{goal}</span>

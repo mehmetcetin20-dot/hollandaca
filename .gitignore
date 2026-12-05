@@ -7,3 +7,4 @@ scripts/__pycache__
 .claude/
 *.tsbuildinfo
 .fluent-cache/
+podcast/.cache/

@@ -2,13 +2,13 @@
 // Her cevap anında kaydedilir; uygulama kapanırsa oturum kaldığı yerden devam eder.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
-import { ArrowRight, Check, Flame, Sparkles, Trophy, X } from 'lucide-react'
+import { ArrowRight, Check, Sparkles, Trophy, X } from 'lucide-react'
 import { getItem, withArt, type Item } from '../data'
 import { minimalPairs } from '../data/lessons'
 import {
   Build, Cloze, DayIntro, DeHet, LearnCard, LessonView, Listen, MC, Match, Pair, Speak, TypeAnswer, type Answer,
 } from '../components/Exercises'
-import { Art, AudioButton, Button, IconBadge, Progress, cx, type Tone } from '../components/ui'
+import { Art, AudioButton, Button, IconBadge, Mill, Progress, cx, type Tone } from '../components/ui'
 import { haptic, play, sfx, stopAudio } from '../lib/audio'
 import {
   daySession, examSession, exItems, pairsSession, reviewSession, scored, exerciseFor, type Ex,
@@ -379,7 +379,7 @@ function Result({ run, onRestart }: { run: Run; onRestart: () => void }) {
       <div className="-mt-2 grid grid-cols-3 gap-3">
         <Stat icon={<Trophy size={18} />} value={`%${pct}`} label="doğruluk" tone={passed ? 'blue' : 'orange'} />
         <Stat icon={<Sparkles size={18} />} value={`+${run.xp}`} label="XP" tone="orange" />
-        <Stat icon={<Flame size={18} />} value={run.mode === 'day' ? String(run.newIds.length) : String(streak)} label={run.mode === 'day' ? 'yeni öğe' : 'gün seri'} tone="blue" />
+        <Stat icon={run.mode === 'day' ? <Sparkles size={18} /> : <Mill size={19} />} value={run.mode === 'day' ? String(run.newIds.length) : String(streak)} label={run.mode === 'day' ? 'yeni öğe' : 'gün seri'} tone="blue" />
       </div>
       <p className="mt-3 text-center text-[13px] font-bold text-slate-400">{minutes} dk · {streak} gün seri</p>
       {wrong.length > 0 && (
