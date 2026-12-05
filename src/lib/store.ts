@@ -49,6 +49,23 @@ export function sessionKey(mode: string, pace: number, day?: number, testKey?: s
   return null
 }
 
+/** Hatırlatma bildirimleri (bkz. lib/notify.ts). Sunucuya sadece id, push adresi, saat dilimi, saat ve "bugün çalıştı" gider. */
+export interface NotifyState {
+  id: string // rastgele, kişiyle bağı yok
+  enabled: boolean
+  asks: number // ders sonunda kaç kez soruldu
+  lastAsk: number
+  auto: boolean // saat alışkanlıktan
+  time: number // elle seçilen saat (günün dakikası)
+  daily: boolean
+  streak: boolean
+  podcast: boolean
+  exam: boolean
+  /** Son günlerde çalışmaya başlanan saatler (günün dakikası) */
+  times: number[]
+  lastPing: string // en son "çalıştım" bildirilen gün
+}
+
 export interface AppState {
   v: 1
   settings: Settings
@@ -64,6 +81,7 @@ export interface AppState {
   xp: number
   /** Yarım kalan oturumlar: her gün / mod kendi yerini tutar (bkz. sessionKey) */
   sessions: Record<string, SavedSession>
+  notify: NotifyState
   /** Eski sürümden kalan tek kayıt; yüklenirken sessions'a taşınır */
   session?: SavedSession | null
   createdAt: number
@@ -96,6 +114,20 @@ const defaults = (): AppState => ({
   activity: {},
   xp: 0,
   sessions: {},
+  notify: {
+    id: '',
+    enabled: false,
+    asks: 0,
+    lastAsk: 0,
+    auto: true,
+    time: 19 * 60,
+    daily: true,
+    streak: true,
+    podcast: true,
+    exam: true,
+    times: [],
+    lastPing: '',
+  },
   createdAt: Date.now(),
 })
 
@@ -105,7 +137,7 @@ function load(): AppState {
     if (!raw) return defaults()
     const parsed = JSON.parse(raw) as AppState
     const d = defaults()
-    const out: AppState = { ...d, ...parsed, settings: { ...d.settings, ...parsed.settings }, sessions: { ...parsed.sessions } }
+    const out: AppState = { ...d, ...parsed, settings: { ...d.settings, ...parsed.settings }, notify: { ...d.notify, ...parsed.notify }, sessions: { ...parsed.sessions } }
     // Eski tek kayıtlı "session" → gün/mod anahtarlı kayıt
     const old = parsed.session as (SavedSession & { data: { mode?: string; day?: number; testKey?: string } }) | null | undefined
     if (old?.data?.mode) {
@@ -233,9 +265,10 @@ export async function importBackup(file: File) {
   const text = await file.text()
   const parsed = JSON.parse(text) as AppState
   if (parsed.v !== 1 || !parsed.cards) throw new Error('Geçersiz yedek dosyası')
-  setState(() => ({ ...defaults(), ...parsed, settings: { ...defaults().settings, ...parsed.settings } }))
+  // Bildirim kaydı bu telefona ait: yedekten gelmez, olduğu gibi kalır
+  setState(() => ({ ...defaults(), ...parsed, settings: { ...defaults().settings, ...parsed.settings }, notify: state.notify }))
 }
 
 export function resetAll() {
-  setState(() => ({ ...defaults(), settings: { ...state.settings } }))
+  setState(() => ({ ...defaults(), settings: { ...state.settings }, notify: state.notify }))
 }

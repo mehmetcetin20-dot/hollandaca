@@ -180,7 +180,7 @@ Kaynaklar: [RUG Dutch Survival Kit](https://www.rug.nl/language-centre/develop-y
 - Renkli degrade kısayol kartları (mor, turkuaz, yeşil, pembe), "basılabilir" 3B butonlar, yüzen alt menü
 - **Her ekranda tek görev**, büyük dokunma alanları (başparmakla kullanım)
 - **Alt menü 5 sekme:** Bugün, Pratik, Dinle, Sözlük, Ben. Plan ayrı sekme değil. Bugün sayfasındaki ders kartının altında **hafta şeridi** var: bu haftanın günleri yuvarlak (biten mavi tik, bugün turuncu, sıradakiler boş) ve sonda hafta denemesi yıldızı; üstünde "istediğin güne dokun" yazar. Güne dokununca o günün kartı açılır (kelimeler, sesler, "Bu günü başlat"). **Tüm plan ›** (ve Günlük hedef satırı) bütün haftaları açar; açıkken alt menüde Bugün seçili kalır, başlıkta geri oku var.
-- **Seri ikonu yel değirmeni** (alev değil): o gün çalışıldıysa turuncu ve kanatları döner, çalışılmadıysa gri ve durgun (`Mill` bileşeni, `ui.tsx`). Ben sayfasındaki büyük değirmen de dönecek; bunun için ChatGPT'den kanatlar ve kule ayrı iki resim olarak istenecek.
+- **Seri ikonu yel değirmeni** (alev değil): o gün çalışıldıysa turuncu ve kanatları döner, çalışılmadıysa gri ve durgun (`Mill` bileşeni, `ui.tsx`). Ben sayfasındaki büyük değirmen de aynı kurala göre döner (`Windmill` bileşeni): ChatGPT'den iki ayrı resim alındı, kule `public/img/r-molen.webp`, kanatlar `r-wieken.webp`. Kanat resmi göbek tam ortada olacak şekilde kesildi ve kule tuvaliyle aynı genişlikte, üstten hizalı; böylece CSS ile kendi merkezi etrafında döner.
 - Ana ekranda tek büyük buton: **"Bugünkü derse başla"**
 - İlerleme halkası, küçük ve zarif kutlamalar (konfeti yalnızca gün bitince)
 - Doğru: yeşil + titreşim, yanlış: yumuşak kırmızı + doğru cevabın sesi
@@ -203,6 +203,14 @@ Kaynaklar: [RUG Dutch Survival Kit](https://www.rug.nl/language-centre/develop-y
 - **Telaffuz rehberi:** Türkçe konuşanların zorlandığı sesler (g/ch, ui, ij, eu, oe, uu)
 - **Karanlık mod**, yavaş ses, titreşimli geri bildirim
 - **Yedekle / geri yükle** (JSON dosyası)
+
+### Hatırlatma bildirimleri
+- **Ne zaman sorulur:** ilk açılışta değil; bir gün dersi başarıyla bitince sonuç ekranında alttan yaylanan bir pencere çıkar (zil sallanır ve çalar). Telefonun izin penceresi ancak "Evet, hatırlat"a dokununca açılır. "Şimdi değil" denirse 3 gün sonra bir kez daha sorar, sonra hiç sormaz. Ayar: **Ben › Ayarlar › Bildirimler**.
+- **Kurallar:** günde en fazla 1 bildirim; o gün çalışıldıysa hiç gelmez; 22:00–08:00 arası gelmez. Saat otomatik: genelde çalışmaya başlanan saatin 30 dk sonrası (bilinene kadar 19:00), istenirse elle seçilir. Seri 3+ gündeyse mesaj "seri koruma" olur. Yeni podcast ve hafta denemesi ayrı bildirim değil, o günün mesajına eklenir. Üst üste 3 bildirim karşılıksız kalırsa 2 günde bire, 5'ten sonra haftada bire iner; ders yapılınca normale döner.
+- **iPhone:** bildirim sadece ana ekrana eklenmiş uygulamada çalışır (iOS 16.4+). Safari'de açıksa önce ekleme adımları gösterilir.
+- **Nasıl çalışır:** web uygulaması kendi başına zamanlı bildirim kuramaz, bu yüzden küçük bir sunucu var: `worker/` (Cloudflare Workers + D1, ücretsiz). Telefon sadece rastgele bir kimlik, push adresi, saat dilimi, hatırlatma saati ve "bugün çalıştım" bilgisini gönderir. Sunucu her 30 dakikada bir bakar ve saati gelene içeriksiz bir "hatırlat" işareti yollar; yazıyı telefondaki service worker (`public/push-sw.js`) telefondaki özetten kurar (gün, kelime sayısı, seri, yeni bölüm). Ad ve ilerleme telefondan çıkmaz. Kod: `src/lib/notify.ts`, `src/components/NotifyAsk.tsx`.
+- **Sunucu komutları** (`worker/` klasöründe): `npx wrangler deploy` (yayınla), `node scripts/test-push.mjs` (şifreleme ve zamanlama testi), `npx wrangler tail` (canlı kayıtlar). VAPID özel anahtarı sadece Cloudflare'de (`wrangler secret`) ve bu bilgisayarda `worker/.dev.vars` içinde; git'e girmez. Anahtar değişirse bütün abonelikler yeniden alınmalı.
+- Bildirim sesi telefonun kendi bildirim sesidir; web uygulamaları özel ses seçemez.
 
 ---
 

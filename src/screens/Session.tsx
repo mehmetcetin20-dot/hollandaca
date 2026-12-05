@@ -9,6 +9,8 @@ import {
   Build, Cloze, DayIntro, DeHet, LearnCard, LessonView, Listen, MC, Match, Pair, Speak, TypeAnswer, type Answer,
 } from '../components/Exercises'
 import { Art, AudioButton, Button, IconBadge, Mill, Progress, cx, type Tone } from '../components/ui'
+import { NotifyAsk } from '../components/NotifyAsk'
+import { shouldAsk } from '../lib/notify'
 import { haptic, play, sfx, stopAudio } from '../lib/audio'
 import {
   daySession, examSession, exItems, pairsSession, reviewSession, scored, exerciseFor, type Ex,
@@ -90,31 +92,37 @@ const dropRun = (key?: string) =>
     if (key) delete s.sessions[key]
   })
 
-/** Aynı gün / mod daha önce yarım bırakıldıysa oradan devam; yoksa yeni oturum */
-function openRun(r: Extract<Route, { name: 'session' }>): Run | null {
+/**
+ * Aynı gün / mod daha önce yarım bırakıldıysa oradan devam; yoksa yeni oturum.
+ * Saf fonksiyon: kayıt ekran çizilirken değil, Session'ın useEffect'inde yapılır
+ * (çizim sırasında store'u değiştirmek React'te "Cannot update a component while rendering" uyarısı verir).
+ */
+function openRun(r: Extract<Route, { name: 'session' }>): { run: Run | null; isNew: boolean } {
   const s = getState()
   if (r.mode === 'resume') {
     const last = Object.values(s.sessions).sort((a, b) => b.savedAt - a.savedAt)[0]
-    return (last?.data as Run) ?? null
+    return { run: (last?.data as Run) ?? null, isNew: false }
   }
   const key = keyOf(r, s.settings.pace) ?? undefined
   const saved = key ? (s.sessions[key]?.data as Run | undefined) : undefined
-  if (saved && saved.idx < saved.queue.length) return { ...saved, key }
+  if (saved && saved.idx < saved.queue.length) return { run: { ...saved, key }, isNew: false }
   const run = createRun(r)
-  if (run) {
-    run.key = key
-    saveRun(run)
-  }
-  return run
+  if (run) run.key = key
+  return { run, isNew: true }
 }
 
 export default function Session({ route }: { route: Extract<Route, { name: 'session' }> }) {
-  const [run, setRun] = useState<Run | null>(() => openRun(route))
+  const [opened] = useState(() => openRun(route))
+  const [run, setRun] = useState<Run | null>(opened.run)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [finished, setFinished] = useState(false)
   const [confirmQuit, setConfirmQuit] = useState(false)
 
   useEffect(() => () => stopAudio(), [])
+  // Yeni oturumu açılır açılmaz kaydet (yarım kalırsa aynı yerden dönülsün)
+  useEffect(() => {
+    if (opened.isNew && opened.run) saveRun(opened.run)
+  }, [opened])
 
   if (!run) {
     return (
@@ -357,6 +365,13 @@ function Result({ run, onRestart }: { run: Run; onRestart: () => void }) {
   const passed = pct >= 80
   const wrong = run.wrongIds.map(getItem)
   const minutes = Math.max(1, Math.round((Date.now() - run.startedAt) / 60000))
+  // Biten bir dersten sonra bir kez: "Yarın hatırlatayım mı?"
+  const [ask, setAsk] = useState(false)
+  useEffect(() => {
+    if (!passed || run.mode !== 'day' || !shouldAsk()) return
+    const t = setTimeout(() => setAsk(true), 1200)
+    return () => clearTimeout(t)
+  }, [passed, run.mode])
   const headline =
     run.mode === 'day' ? (passed ? `Gün ${run.day} tamamlandı!` : `Gün ${run.day} bitti`) :
       run.mode === 'exam' ? (passed ? 'Denemeyi geçtin!' : 'Deneme bitti') :
@@ -399,6 +414,7 @@ function Result({ run, onRestart }: { run: Run; onRestart: () => void }) {
         </div>
       )}
       <div className="mt-auto grid gap-3 pt-8">
+        {ask && <NotifyAsk onClose={() => setAsk(false)} />}
         <Button onClick={() => goTab('home')}>Devam <ArrowRight size={19} strokeWidth={2.8} /></Button>
         {(run.mode === 'day' || run.mode === 'pairs') && (
           <Button variant="secondary" onClick={onRestart}>{run.mode === 'day' ? 'Günü tekrar çöz' : 'Bir tur daha'}</Button>

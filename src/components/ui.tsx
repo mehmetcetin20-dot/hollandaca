@@ -21,6 +21,24 @@ export function Art({ name, alt = '', className, style }: { name: string; alt?: 
   return <img src={artSrc(name)} alt={alt} draggable={false} decoding="async" className={cx('select-none object-contain', className)} style={style} />
 }
 
+/**
+ * Büyük yel değirmeni çizimi (Ben sayfası): kule ve kanatlar iki ayrı resim.
+ * Kanat resmi göbek ortada olacak şekilde kesildi; kule tuvaliyle aynı genişlikte ve üstten hizalı
+ * (resimler: public/img/r-molen.webp, r-wieken.webp). `spin` iken kanatlar döner.
+ */
+export function Windmill({ spin, alt = '', className }: { spin?: boolean; alt?: string; className?: string }) {
+  return (
+    <div role="img" aria-label={alt} className={cx('relative aspect-[1041/1245] select-none', className)}>
+      <Art name="molen" className="absolute inset-0 h-full w-full" />
+      <Art
+        name="wieken"
+        className={cx('absolute left-0 top-0 h-auto w-full', spin && 'motion-safe:animate-spin')}
+        style={{ animationDuration: '7s' }}
+      />
+    </div>
+  )
+}
+
 /** Seri ikonu: küçük yel değirmeni. `spin` iken kanatlar yavaşça döner (hareket azaltma açıksa durur). */
 export function Mill({ size = 22, spin, className }: { size?: number; spin?: boolean; className?: string }) {
   const blade = 'M11 9 5.5 3.5 4 5l5.5 5.5'

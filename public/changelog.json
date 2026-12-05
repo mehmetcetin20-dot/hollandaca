@@ -1,10 +1,10 @@
 {
-  "title": "Yeni sekme: Dinle",
+  "title": "Dinle sekmesi ve hatırlatmalar",
   "items": [
     "Dinle sekmesi: dinleme modu ve podcast bölümleri bir arada",
-    "Podcast: her mini derse Türkçe anlatımlı bir bölüm (yakında Spotify'da)",
+    "Podcast: her mini derse Türkçe anlatımlı bir bölüm (ilk bölüm denemede)",
+    "Hatırlatma: istersen günde en fazla bir nazik bildirim, sadece çalışmadığın günlerde",
     "Bugün sayfasında haftanın günleri: istediğin güne dokun, önizle ya da başla",
-    "Seri artık bir yel değirmeni: çalıştığın gün kanatları döner",
-    "Pratik sayfasında kartlar daha büyük"
+    "Seri artık bir yel değirmeni: çalıştığın gün kanatları döner"
   ]
 }

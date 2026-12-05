@@ -96,6 +96,11 @@ export const sfx = {
   wrong: () => tone([220, 180], 0.11, 'triangle', 0.05),
   done: () => tone([523, 659, 784, 1046], 0.1, 'sine', 0.05),
   tap: () => tone([440], 0.03, 'sine', 0.02),
+  /** Zil: bildirim sorusu açılırken iki nazik "ding" */
+  bell: () => {
+    tone([1318, 1046], 0.16, 'sine', 0.05)
+    setTimeout(() => tone([1318, 1046], 0.16, 'sine', 0.035), 520)
+  },
 }
 
 export function haptic(pattern: number | number[] = 12) {

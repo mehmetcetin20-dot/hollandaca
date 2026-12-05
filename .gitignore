@@ -8,3 +8,8 @@ scripts/__pycache__
 *.tsbuildinfo
 .fluent-cache/
 podcast/.cache/
+
+# Bildirim sunucusu
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars

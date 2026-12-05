@@ -1,17 +1,18 @@
 import { useRef, useState } from 'react'
-import { BookOpen, Camera, ChevronRight, Download, Moon, SlidersHorizontal, Smartphone, Sun, Trash2, Upload } from 'lucide-react'
+import { Bell, BookOpen, Camera, ChevronLeft, ChevronRight, Download, Moon, SlidersHorizontal, Smartphone, Sun, Trash2, Upload } from 'lucide-react'
 import { sentences, words } from '../data'
-import { Art, Button, Progress, Sheet, Wave, cx } from '../components/ui'
+import { Button, Progress, Sheet, Wave, Windmill, cx } from '../components/ui'
 import { WeekStrip } from '../components/Week'
 import { Avatar, AvatarPicker } from '../components/Avatar'
 import { play } from '../lib/audio'
 import { PACES, totalDays } from '../lib/plan'
-import { computeStreak, exportBackup, importBackup, resetAll, updateSettings, useStore, type Settings } from '../lib/store'
+import { computeStreak, exportBackup, importBackup, resetAll, setState, updateSettings, useStore, type NotifyState, type Settings } from '../lib/store'
+import { disable, enable, fmtMinute, pushSettings, reminderMinute, sendTest, support } from '../lib/notify'
 
 export default function Me() {
   const s = useStore((x) => x)
   const st = s.settings
-  const { streak } = computeStreak(s.activity)
+  const { streak, doneToday } = computeStreak(s.activity)
   const cards = Object.values(s.cards)
   const learnedW = words.filter((w) => s.cards[w.id]).length
   const learnedS = sentences.filter((x) => s.cards[x.id]).length
@@ -52,7 +53,7 @@ export default function Me() {
             <p className="mt-1 text-[16px] font-black">gün seri</p>
             <p className="text-[13px] font-bold text-muted short:hidden">Her gün biraz, değirmen dönsün.</p>
           </div>
-          <Art name="degirmen" alt="Yel değirmeni" className="h-28 w-28 short:h-20 short:w-20" />
+          <Windmill spin={doneToday} alt={doneToday ? 'Yel değirmeni dönüyor' : 'Yel değirmeni'} className="mr-2 mt-2 h-28 short:h-20" />
         </div>
         <WeekStrip activity={s.activity} className="mt-1" />
       </section>
@@ -116,10 +117,21 @@ function MenuRow({ icon, title, sub, onClick }: { icon: React.ReactNode; title: 
 
 function SettingsPanel() {
   const st = useStore((x) => x.settings)
+  const notifyOn = useStore((x) => x.notify.enabled)
+  const [sub, setSub] = useState<null | 'notify'>(null)
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => updateSettings({ [k]: v } as Partial<Settings>)
+  if (sub === 'notify') return <NotifyPanel onBack={() => setSub(null)} />
   return (
     <div>
       <h3 className="mb-3 text-[24px] font-black">Ayarlar</h3>
+      <div className="box mb-3 overflow-hidden">
+        <button onClick={() => setSub('notify')} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-mist dark:active:bg-white/5">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-mist text-cobalt dark:bg-white/5 dark:text-delft-300"><Bell size={19} /></span>
+          <span className="flex-1 font-extrabold">Bildirimler</span>
+          <span className="text-[14px] font-black text-muted">{notifyOn ? 'Açık' : 'Kapalı'}</span>
+          <ChevronRight size={17} strokeWidth={2.8} className="text-slate-400" />
+        </button>
+      </div>
       <div className="box divide-y-[1.5px] divide-line dark:divide-white/5">
         <Field label="Adın">
           <input defaultValue={st.name} onBlur={(e) => set('name', e.target.value.trim())} placeholder="İsim" className="w-36 rounded-xl bg-mist px-3 py-2 text-right font-bold outline-none dark:bg-white/5" />
@@ -145,6 +157,92 @@ function SettingsPanel() {
           <Seg value={st.theme} options={[['system', 'Oto'], ['light', <Sun key="s" size={16} />], ['dark', <Moon key="m" size={16} />]] as const} onChange={(v) => set('theme', v)} />
         </Field>
       </div>
+    </div>
+  )
+}
+
+const HOURS = Array.from({ length: 28 }, (_, i) => 8 * 60 + i * 30) // 08:00 … 21:30
+
+function NotifyPanel({ onBack }: { onBack: () => void }) {
+  const n = useStore((x) => x.notify)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const sup = support()
+  const patch = (p: Partial<NotifyState>) => {
+    setState((s) => {
+      s.notify = { ...s.notify, ...p }
+    })
+    void pushSettings()
+  }
+  const toggleAll = async (on: boolean) => {
+    setMsg(null)
+    if (!on) return disable()
+    setBusy(true)
+    const r = await enable()
+    setBusy(false)
+    if (r === 'denied') setMsg('İzin verilmedi. Telefonun ayarlarından bu uygulamaya bildirim izni verebilirsin.')
+    if (r === 'error') setMsg('Şu an bağlanamadım, birazdan tekrar dene.')
+  }
+  return (
+    <div>
+      <div className="mb-3 flex items-center gap-1">
+        <button onClick={onBack} aria-label="Geri" className="-ml-2 grid h-10 w-9 place-items-center text-muted"><ChevronLeft size={26} strokeWidth={2.6} /></button>
+        <h3 className="text-[24px] font-black">Bildirimler</h3>
+      </div>
+
+      {sup === 'ios-install' ? (
+        <div className="box p-4">
+          <p className="font-black">Önce ana ekrana ekle</p>
+          <p className="mt-1 text-[14px] font-bold text-muted">iPhone'da bildirim sadece ana ekrana eklenmiş uygulamada çalışır. Ben › Telefona kur adımlarını izle, sonra uygulamayı ana ekrandan aç.</p>
+        </div>
+      ) : sup === 'unsupported' ? (
+        <div className="box p-4 text-[14px] font-bold text-muted">Bu tarayıcı bildirimleri desteklemiyor.</div>
+      ) : (
+        <>
+          <div className="box">
+            <Field label="Hatırlatmalar">
+              <button role="switch" aria-checked={n.enabled} disabled={busy} onClick={() => toggleAll(!n.enabled)} className={cx('relative h-7 w-12 shrink-0 rounded-full transition', n.enabled ? 'bg-cobalt' : 'bg-slate-300 dark:bg-white/15')}>
+                <span className={cx('absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all', n.enabled ? 'left-[22px]' : 'left-0.5')} />
+              </button>
+            </Field>
+            <p className="-mt-2 px-4 pb-3 text-[13px] font-bold text-muted">Günde en fazla 1 · o gün çalıştıysan gelmez</p>
+          </div>
+          {msg && <p className="mt-2 text-[14px] font-bold text-rose-600">{msg}</p>}
+          {sup === 'denied' && !n.enabled && <p className="mt-2 text-[14px] font-bold text-rose-600">Bildirim izni kapalı. Telefonun ayarlarından açman gerekiyor.</p>}
+
+          {n.enabled && (
+            <>
+              <p className="mb-2 mt-5 px-1 text-[13px] font-black tracking-wide text-muted">SAAT</p>
+              <div className="box p-4">
+                <Seg value={n.auto ? 'auto' : 'manual'} options={[['auto', 'Otomatik'], ['manual', 'Kendim seçeyim']] as const} onChange={(v) => patch({ auto: v === 'auto', time: reminderMinute(n) })} />
+                {n.auto ? (
+                  <p className="mt-3 text-[14px] font-bold text-muted">
+                    {n.times.length >= 3 ? <>Genelde çalıştığın saate göre <b className="text-ink dark:text-white">{fmtMinute(reminderMinute(n))}</b> civarı.</> : <>Alışkanlığını öğrenene kadar <b className="text-ink dark:text-white">19:00</b>.</>} Gece 22:00 ile sabah 08:00 arası hiç gelmez.
+                  </p>
+                ) : (
+                  <select value={n.time} onChange={(e) => patch({ time: Number(e.target.value) })} className="mt-3 w-full rounded-xl bg-mist px-3 py-2.5 text-[16px] font-black outline-none dark:bg-white/5">
+                    {HOURS.map((m) => <option key={m} value={m}>{fmtMinute(m)}</option>)}
+                  </select>
+                )}
+              </div>
+
+              <p className="mb-2 mt-5 px-1 text-[13px] font-black tracking-wide text-muted">NE ZAMAN YAZAYIM?</p>
+              <div className="box divide-y-[1.5px] divide-line dark:divide-white/5">
+                <Toggle label="Günlük ders" value={n.daily} onChange={(v) => patch({ daily: v })} />
+                <Toggle label="Seri koruma (3+ gün)" value={n.streak} onChange={(v) => patch({ streak: v })} />
+                <Toggle label="Yeni podcast bölümü" value={n.podcast} onChange={(v) => patch({ podcast: v })} />
+                <Toggle label="Hafta denemesi hazır" value={n.exam} onChange={(v) => patch({ exam: v })} />
+              </div>
+              <p className="mt-2 px-1 text-[13px] font-bold text-muted">Podcast ve deneme ayrı bildirim olmaz, o günün mesajına eklenir.</p>
+
+              <Button variant="secondary" className="mt-4 w-full" disabled={busy} onClick={async () => { setBusy(true); setMsg(null); const ok = await sendTest(); setBusy(false); setMsg(ok ? null : 'Deneme gönderilemedi.') }}>
+                Deneme bildirimi gönder
+              </Button>
+            </>
+          )}
+          <p className="mt-4 px-1 text-[12px] font-bold leading-relaxed text-muted">Sunucuya sadece bildirim adresi, saat dilimi ve "bugün çalıştı mı" bilgisi gider. Adın ve ilerlemen telefonda kalır.</p>
+        </>
+      )}
     </div>
   )
 }

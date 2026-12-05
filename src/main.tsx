@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
+import { initNotify } from './lib/notify'
 
 // Oransal ölçekleme: tasarım 390 px genişliğe göre yapıldı; her telefonda aynı oranlarla görünsün.
 // 320 px'te ~%82'ye küçülür, 430 px'te ~%110'a büyür. Yüksekliğe bağlı ölçüler --z ile düzeltilir (index.css).
@@ -21,6 +22,8 @@ if (import.meta.env.DEV) {
     Object.assign(window, { __store: store, __router: router })
   })
 }
+
+initNotify()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
